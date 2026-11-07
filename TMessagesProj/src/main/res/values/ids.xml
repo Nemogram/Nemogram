@@ -94,3 +94,6 @@
     <item name="md3_merge_with_prev" type="id" />
     <item name="md3_merge_with_next" type="id" />
 </resources>
+    <item name="theme_bind" type="id" />
+    <item name="theme_generation" type="id" />
+</resources>

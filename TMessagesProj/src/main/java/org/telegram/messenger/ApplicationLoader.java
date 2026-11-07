@@ -81,6 +81,7 @@ public class ApplicationLoader extends Application {
 
     private static PushListenerController.IPushListenerServiceProvider pushProvider;
     private static ILocationServiceProvider locationServiceProvider;
+    private static IMapsProvider mapsProvider;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -215,6 +216,8 @@ public class ApplicationLoader extends Application {
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        LiteMode.registerBatteryReceiver();
 
         try {
             PowerManager pm = (PowerManager) ApplicationLoader.applicationContext.getSystemService(Context.POWER_SERVICE);
@@ -614,6 +617,18 @@ public class ApplicationLoader extends Application {
 
     protected ILocationServiceProvider onCreateLocationServiceProvider() {
         return new SystemLocationServiceProvider();
+    }
+
+    public static IMapsProvider getMapsProvider() {
+        if (mapsProvider == null) {
+            mapsProvider = applicationLoaderInstance.onCreateMapsProvider();
+            mapsProvider.initializeMaps(applicationContext);
+        }
+        return mapsProvider;
+    }
+
+    protected IMapsProvider onCreateMapsProvider() {
+        return new OsmMapsProvider();
     }
 
     protected void appCenterLogInternal(Throwable e) {

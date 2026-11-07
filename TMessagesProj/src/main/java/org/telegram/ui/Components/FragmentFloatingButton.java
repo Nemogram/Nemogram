@@ -8,6 +8,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -23,7 +24,7 @@ import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
-import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
+import org.telegram.utils.glass.source.GlassSourceColor;
 
 import java.util.ArrayList;
 
@@ -31,7 +32,7 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
 @SuppressLint("ViewConstructor")
-public class FragmentFloatingButton extends FrameLayout implements FactorAnimator.Target {
+public class FragmentFloatingButton extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {
     private final int ANIMATOR_ID_BUTTON_VISIBLE = 0;
     private final int ANIMATOR_ID_PROGRESS_VISIBLE = 1;
 
@@ -91,8 +92,8 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                     return isDark() ? 0x04FFFFFF : 0x20000000;
                 }
             };
-            iBlur3SourceColor = new BlurredBackgroundSourceColor();
-            iBlur3Background = iBlur3SourceColor.createDrawable();
+            iBlur3SourceColor = new GlassSourceColor();
+            iBlur3Background = new BlurredBackgroundDrawable(iBlur3SourceColor);
             iBlur3Background.setColorProvider(iBlur3ColorProviderTabs);
             iBlur3Background.setStrokeWidth(dpf2(0.4f), dpf2(0.4f));
             iBlur3Background.setRadius(dp(18));
@@ -143,11 +144,21 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         imageView.setImageResource(drawable);
     }
 
-    private BlurredBackgroundSourceColor iBlur3SourceColor;
+    private GlassSourceColor iBlur3SourceColor;
     private BlurredBackgroundDrawable iBlur3Background;
     private BlurredBackgroundColorProviderThemed iBlur3ColorProviderTabs;
 
+    private Drawable themedBackground;
+    private int themedIconColor;
+    private boolean themedIconColorSet;
+    private int themedBackgroundColor, themedBackgroundPressedColor;
+
+    @Override
     public void updateColors() {
+        if (imageView == null || progressView == null) {
+            return;
+        }
+        final boolean recolorBackground = themedBackground != null && getBackground() == themedBackground;
         if (isSubButton) {
             final boolean isMonet = Theme.getActiveTheme().isMonet();
             final int iconColor = isMonet ? Theme.getColor(Theme.key_chat_outMenu) : Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider);
@@ -161,7 +172,14 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
             int rad = dp(18);
             int pressedColor = Theme.getColor(Theme.key_listSelector, resourcesProvider);
-            setBackground(Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(6)));
+            if (recolorBackground) {
+                if (pressedColor != themedBackgroundPressedColor) {
+                    themedBackgroundPressedColor = pressedColor;
+                    Theme.setSelectorDrawableColor(themedBackground, pressedColor, true);
+                }
+            } else {
+                setBackground(themedBackground = Theme.createInsetRoundRectDrawable(themedBackgroundPressedColor = pressedColor, rad, dp(6)));
+            }
         } else {
             final int iconColor = Theme.getActiveTheme().isMonet() ? Theme.getColor(Theme.key_chat_outMenu) : Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
             imageView.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
