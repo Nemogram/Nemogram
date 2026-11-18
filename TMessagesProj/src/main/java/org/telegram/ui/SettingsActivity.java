@@ -678,13 +678,14 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final float hiddenY = avatarGooey.getHiddenAvatarCenterY(-dp(16));
         // the avatar goes with the list, it must not run into the name below it
         final float shown = MathUtils.clamp((y - hiddenY) / Math.max(1, shownY - hiddenY), 0f, 1f);
-        final float centerY = Math.max(y, hiddenY);
+        final boolean gooey = !NemoConfig.disableGooeyAvatarAnimation;
+        final float centerY = gooey ? Math.max(y, hiddenY) : y;
         avatarListY = y;
         avatarShownY = shownY;
         avatarHiddenY = hiddenY;
 
         final float size = dp(90);
-        final float scale = AndroidUtilities.lerp(dp(avatarGooey.getHiddenAvatarSizeDp()), size, shown) / size * avatarTouchView.getScaleX();
+        final float scale = (gooey ? AndroidUtilities.lerp(dp(avatarGooey.getHiddenAvatarSizeDp()), size, shown) : size) / size * avatarTouchView.getScaleX();
         final float translationX = avatarGooey.getWidth() / 2f - size * scale / 2f;
         if (centerY == avatarHideCenterY && scale == avatarHideScale && shown == avatarHideShown && alpha == avatarGooey.getAlpha() && translationX == avatarContainer.getTranslationX()) {
             return; // called on each draw: no invalidation without changes
@@ -692,17 +693,23 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarHideCenterY = centerY;
         avatarHideScale = scale;
         avatarHideShown = shown;
-        avatarGooey.setAlpha(alpha);
+        avatarGooey.setAlpha(gooey ? alpha : alpha * shown);
         avatarContainer.setScaleX(scale);
         avatarContainer.setScaleY(scale);
         avatarContainer.setTranslationX(translationX);
         avatarContainer.setTranslationY(centerY - size * scale / 2f);
-        cameraButton.setAlpha(alpha * MathUtils.clamp(AndroidUtilities.ilerp(shown, 0.75f, 1f), 0f, 1f));
+        cameraButton.setAlpha(gooey ? alpha * MathUtils.clamp(AndroidUtilities.ilerp(shown, 0.75f, 1f), 0f, 1f) : alpha * shown);
         cameraButton.setScaleX(scale);
         cameraButton.setScaleY(scale);
         cameraButton.setTranslationX(translationX + dp(60) * scale);
         cameraButton.setTranslationY(centerY - size * scale / 2f + dp(60) * scale);
-        avatarGooey.setHideProgress(1f - shown);
+        if (gooey) {
+            avatarGooey.setHideProgress(1f - shown);
+        } else {
+            avatarGooey.setGooeyEnabled(false);
+            avatarGooey.setBlurIntensity(0f);
+            avatarGooey.setHideProgress(0f);
+        }
     }
 
     private float avatarHideCenterY, avatarHideScale, avatarHideShown = -1;
@@ -711,7 +718,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     /** The list does not stop with the avatar half hidden: it scrolls on to the shown or the hidden avatar. */
     private void snapAvatarHide() {
-        if (avatarGooey == null || searchItem != null && searchItem.isSearchFieldVisible2() || avatarHideShown <= 0 || avatarHideShown >= 1) {
+        if (NemoConfig.disableGooeyAvatarAnimation || avatarGooey == null || searchItem != null && searchItem.isSearchFieldVisible2() || avatarHideShown <= 0 || avatarHideShown >= 1) {
             return;
         }
         if (avatarHideShown >= 0.5f) {
