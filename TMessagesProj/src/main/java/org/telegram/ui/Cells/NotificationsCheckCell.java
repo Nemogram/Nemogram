@@ -23,6 +23,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import org.nemogram.messenger.helpers.Md3SectionsHelper;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
@@ -219,7 +220,7 @@ public class NotificationsCheckCell extends FrameLayout {
         if (drawLine) {
             int x = LocaleController.isRTL ? dp(76) : getMeasuredWidth() - dp(76) - 1;
             int y = (getMeasuredHeight() - dp(22)) / 2;
-            canvas.drawRect(x, y, x + 2, y + dp(22), Theme.dividerPaint);
+            canvas.drawRect(x, y, x + 2, y + dp(22), Md3SectionsHelper.getSplitDividerPaint(resourcesProvider));
         }
     }
 

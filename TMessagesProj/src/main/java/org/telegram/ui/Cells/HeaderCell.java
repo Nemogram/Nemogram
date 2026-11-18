@@ -22,6 +22,7 @@ import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
 
+import org.nemogram.messenger.helpers.Md3SectionsHelper;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.SimpleTextView;
@@ -110,6 +111,12 @@ public class HeaderCell extends FrameLayout {
         }
 
         ViewCompat.setAccessibilityHeading(this, true);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        Md3SectionsHelper.styleScrollHeaderCell(this);
     }
 
     public void setOnWidthUpdateListener(Runnable listener) {

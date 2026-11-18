@@ -21,6 +21,7 @@ import android.widget.ScrollView;
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
+import org.nemogram.messenger.helpers.Md3SectionsHelper;
 import org.telegram.messenger.FileLog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ShadowSectionCell;
@@ -69,7 +70,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
                 view instanceof TextInfoPrivacyCell ||
                         view instanceof ShadowSectionCell ||
                         view instanceof FiltersSetupActivity.HintInnerCell
-        );
+        ) && !Md3SectionsHelper.isDetachedHeaderCell(view);
     }
 
     public SectionsScrollView(Context context, LinearLayout content, Theme.ResourcesProvider resourcesProvider) {
@@ -182,7 +183,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         for (int i = 0; i < layout.getChildCount(); ++i) {
             final View child = layout.getChildAt(i);
             if (child.getVisibility() != View.VISIBLE) continue;
-            if (child instanceof LinearLayout && ((LinearLayout) child).getOrientation() == LinearLayout.VERTICAL && x + child.getX() <= contentView.getPaddingLeft() && x + child.getX() + child.getWidth() >= contentView.getWidth() - contentView.getPaddingRight()) {
+            if (child instanceof LinearLayout && !(child instanceof LinkActionView && Md3SectionsHelper.isEnabled()) && ((LinearLayout) child).getOrientation() == LinearLayout.VERTICAL && x + child.getX() <= contentView.getPaddingLeft() && x + child.getX() + child.getWidth() >= contentView.getWidth() - contentView.getPaddingRight()) {
                 gatherChildren((LinearLayout) child, x + child.getX(), y + child.getY());
             } else {
                 children.add(child);
@@ -204,6 +205,9 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         sectionsCount = 0;
         children.clear();
         gatherChildren(contentView, 0, 0);
+        if (Md3SectionsHelper.isEnabled()) {
+            return;
+        }
 
         View start = null, prev = null;
         for (View child : children) {
@@ -415,6 +419,14 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
     protected void dispatchDraw(@NonNull Canvas canvas) {
         updateColors();
         collectSections();
+        if (Md3SectionsHelper.isEnabled()) {
+            if (drawBackground) {
+                canvas.drawRect(getScrollX(), getScrollY(), getScrollX() + getWidth(), getScrollY() + getHeight(), backgroundPaint);
+            }
+            Md3SectionsHelper.drawScrollSectionsBackgrounds(canvas, contentView, children, resourcesProvider);
+            super.dispatchDraw(canvas);
+            return;
+        }
         if (drawBackground) {
             drawOptimizedBackground(canvas);
         } else {
@@ -511,6 +523,15 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         }
     }
 
+    void inu_clipChild(Canvas canvas, View child) {
+        if (child == null || !isSectionView(child) || !Md3SectionsHelper.isEnabled()) {
+            return;
+        }
+        children.clear();
+        gatherChildren(contentView, 0, 0);
+        Md3SectionsHelper.clipScrollSectionChild(canvas, contentView, children, child);
+    }
+
     private void drawSectionCorners(Canvas canvas) {
         captureRect.set(
                 getScrollX(), getScrollY(),
@@ -567,6 +588,22 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
 
         @Override
         public boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
+            if (getParent() instanceof SectionsScrollView) {
+                final SectionsScrollView scrollView = (SectionsScrollView) getParent();
+                final boolean md3 = Md3SectionsHelper.isEnabled();
+                final int oldDividerAlpha = md3 ? Theme.dividerPaint.getAlpha() : 0;
+                if (md3) Theme.dividerPaint.setAlpha(0);
+                final Paint providerDivider = md3 && scrollView.resourcesProvider != null ? scrollView.resourcesProvider.getPaint(Theme.key_paint_divider) : null;
+                final int oldProviderDividerAlpha = providerDivider != null ? providerDivider.getAlpha() : 0;
+                if (providerDivider != null) providerDivider.setAlpha(0);
+                canvas.save();
+                scrollView.inu_clipChild(canvas, child);
+                boolean r = super.drawChild(canvas, child, drawingTime);
+                canvas.restore();
+                if (md3) Theme.dividerPaint.setAlpha(oldDividerAlpha);
+                if (providerDivider != null) providerDivider.setAlpha(oldProviderDividerAlpha);
+                return r;
+            }
             return super.drawChild(canvas, child, drawingTime);
         }
 

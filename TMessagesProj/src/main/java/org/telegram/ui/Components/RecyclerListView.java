@@ -2706,7 +2706,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private void drawSelector(Canvas canvas) {
-        if (sectionsItemDecoration != null) {
+        if (sectionsItemDecoration != null || hasSections() && Md3SectionsHelper.isEnabled()) {
             canvas.save();
             clipChild(canvas, selectorView);
             selectorDrawable.draw(canvas);
@@ -2727,7 +2727,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         final int oldProviderDividerAlpha = providerDivider != null ? providerDivider.getAlpha() : 0;
         if (providerDivider != null) providerDivider.setAlpha(0);
         final boolean r;
-        if (sectionsItemDecoration != null && !ignoreClipChild) {
+        if ((sectionsItemDecoration != null || md3Enabled) && !ignoreClipChild) {
             canvas.save();
             clipChild(canvas, child);
             r = super.drawChild(canvas, child, drawingTime);
@@ -3723,7 +3723,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         return false;
     }
     public void drawSectionsBackgrounds(Canvas canvas) {
-        if (drawSectionBackground == null || sectionsItemDecoration == null) return;
+        if (drawSectionBackground == null || !hasSections()) return;
         drawSectionsBackgroundsInternal(canvas);
     }
 
@@ -3873,13 +3873,14 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private void clipChild(Canvas canvas, View child) {
-        if (bitmapSectionsItemDecoration != null || child == null || !shouldClipChildToSection(child) || !sectionsItemDecoration.isSectionItem.run(child) || !isVisualSectionItem(child))
-            return;
-
         if (Md3SectionsHelper.isEnabled()) {
-            Md3SectionsHelper.clipChild(canvas, child, this);
+            if (child != null && shouldClipChildToSection(child)) {
+                Md3SectionsHelper.clipChild(canvas, child, this);
+            }
             return;
         }
+        if (bitmapSectionsItemDecoration != null || child == null || !shouldClipChildToSection(child) || sectionsItemDecoration == null || !sectionsItemDecoration.isSectionItem.run(child) || !isVisualSectionItem(child))
+            return;
 
         boolean prev, next;
         int position = getChildAdapterPosition(child);
@@ -4004,7 +4005,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         };
     }
 
-    private boolean isVisualSectionItem(View view) {
+    public boolean isVisualSectionItem(View view) {
         if (bitmapSectionsItemDecoration != null) {
             return bitmapSectionsItemDecoration.isSectionItem(view);
         }

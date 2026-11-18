@@ -24,6 +24,7 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.nemogram.messenger.helpers.Md3SectionsHelper;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
@@ -139,6 +140,9 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
         if (!isSectionItem(view)) return;
         outRect.left = outRect.right = padding;
+        if (Md3SectionsHelper.isEnabled()) {
+            Md3SectionsHelper.augmentItemOffsets(outRect, recyclerView, view);
+        }
         final RecyclerView.ViewHolder holder = recyclerView.getChildViewHolder(view);
         final RecyclerView.Adapter adapter = recyclerView.getAdapter();
         if (holder == null || adapter == null) return;
@@ -152,6 +156,11 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
     public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
         if (recyclerView != parent) return;
         updateBackgroundColor();
+        if (Md3SectionsHelper.isEnabled()) {
+            if (drawBackground) canvas.drawRect(0.0f, 0.0f, parent.getWidth(), parent.getHeight(), backgroundPaint);
+            Md3SectionsHelper.drawSectionsBackgrounds(canvas, parent);
+            return;
+        }
         if (!drawBackground) {
             drawSectionsBackgrounds(canvas);
             return;
@@ -191,7 +200,8 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
         try {
             canvas.clipRect(position);
             capturingSections = true;
-            drawSectionsBackgrounds(canvas);
+            if (Md3SectionsHelper.isEnabled()) Md3SectionsHelper.drawSectionsBackgrounds(canvas, parent);
+            else drawSectionsBackgrounds(canvas);
         } finally {
             capturingSections = false;
             canvas.restore();
@@ -660,7 +670,7 @@ public class BitmapSectionsItemDecoration extends RecyclerView.ItemDecoration im
 
     @Override
     public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView, @NonNull RecyclerView.State state) {
-        if (recyclerView != parent || radius <= 0.0f) return;
+        if (recyclerView != parent || radius <= 0.0f || Md3SectionsHelper.isEnabled()) return;
         updateBackgroundColor();
         ensureBitmaps();
         collectingCornerVertices = drawBackground && drawingMode == RecyclerListView.SectionsDrawingMode.DRAW_VERTICES;
