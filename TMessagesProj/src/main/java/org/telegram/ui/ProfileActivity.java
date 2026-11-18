@@ -383,7 +383,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     /** The status under the name, or the description of the photo while the avatar is expanded. */
     private AnimatedClickableSmallTextView onlineTextView;
     private SimpleTextViewSwitcher idTextView;
-    private AudioPlayerAlert.ClippingTextViewSwitcher mediaCounterTextView;
     private RLottieImageView writeButton;
     private AnimatorSet writeButtonAnimation;
     private Drawable lockIconDrawable;
@@ -6611,8 +6610,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(Math.max(minOnlineY, onlineTextViewY)));
         idTextView.setTranslationX(idTextViewX);
         idTextView.setTranslationY(Math.max(minIdY, idTextViewY));
-        mediaCounterTextView.setTranslationX(onlineTextViewX);
-        mediaCounterTextView.setTranslationY(Math.max(minOnlineY, onlineTextViewY));
 
         updateActionsPosition();
         updateMusicPosition();
@@ -8781,8 +8778,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         this.nameX = nameX;
         this.onlineX = onlineX;
         this.idX = idX;
-        mediaCounterTextView.setTranslationX(onlineX);
-        mediaCounterTextView.setTranslationY(onlineY);
         idTextView.setAlpha(backwardDiffHalf);
         nameTextView.setScaleX(nameScale);
         nameTextView.setScaleY(nameScale);
@@ -9048,8 +9043,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(newTop + h - getActionsExtraHeight() - dpf2(10) - onlineTextView.getBottom() + additionalTranslationY));
                         idTextView.setTranslationX(dpf2(16f) - idTextView.getLeft());
                         idTextView.setTranslationY(newTop + h - getActionsExtraHeight() - dpf2(-8) - idTextView.getBottom() + additionalTranslationY);
-                        mediaCounterTextView.setTranslationX(onlineTextView.getTranslationX());
-                        mediaCounterTextView.setTranslationY(onlineTextView.getTranslationY());
                         updateCollectibleHint();
                     }
                 } else {
@@ -9129,8 +9122,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(onlineY));
                         idTextView.setTranslationX(idX);
                         idTextView.setTranslationY(idY);
-                        mediaCounterTextView.setTranslationX(onlineX);
-                        mediaCounterTextView.setTranslationY(onlineY);
                         updateCollectibleHint();
                     }
                 }
