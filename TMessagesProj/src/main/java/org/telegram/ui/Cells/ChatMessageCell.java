@@ -1691,9 +1691,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public int timeTextWidth;
     public int timeX;
     public int signWidth;
-    private SpannableStringBuilder currentTimeString;
-    private boolean drawTime = true;
-    private boolean forceNotDrawTime;
+    SpannableStringBuilder currentTimeString;
+    boolean drawTime = true;
+    boolean forceNotDrawTime;
     private Paint drillHolePaint;
     Path drillHolePath;
 
@@ -15813,9 +15813,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
-        if (customDrawableWidth != 0) {
-            timeTextWidth = timeWidth += customDrawableWidth * (Theme.chat_timePaint.getTextSize() - AndroidUtilities.dp(2)) / customDrawableWidth;
-        }
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
         }

@@ -23,7 +23,7 @@ import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
-import org.osmdroid.views.overlay.MyLocationNewOverlay;
+import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay;
 import org.osmdroid.views.overlay.Polygon;
 
 import java.util.ArrayList;
@@ -724,7 +724,6 @@ public class OsmMapsProvider implements IMapsProvider {
 
         @Override
         public void onLowMemory() {
-            super.onLowMemory();
         }
 
         @Override

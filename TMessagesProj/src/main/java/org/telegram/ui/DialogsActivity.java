@@ -7196,18 +7196,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 getParentActivity().startActivity(intent);
                             } catch (Exception x) {
                                 try {
+                                    intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                                    intent.setData(Uri.parse("package:" + ApplicationLoader.applicationContext.getPackageName()));
                                     getParentActivity().startActivity(intent);
-                                } catch (Exception x) {
-                                    try {
-                                        intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                                        intent.setData(Uri.parse("package:" + ApplicationLoader.applicationContext.getPackageName()));
-                                        getParentActivity().startActivity(intent);
-                                    } catch (Exception xx) {
-                                        FileLog.e(xx);
-                                    }
+                                } catch (Exception xx) {
+                                    FileLog.e(xx);
                                 }
                             }
-                        })
+                        }
+                    })
                         .setNegativeButton(getString(R.string.ContactsPermissionAlertNotNow), (dialog, which) -> MessagesController.getGlobalNotificationsSettings().edit().putBoolean("askedAboutMiuiLockscreen", true).commit())
                         .create());
             }
@@ -7229,7 +7226,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             } catch (Exception x) {
                                 FileLog.e(x);
                             }
-                        })
+                        }
+                    })
                         .setNegativeButton(getString(R.string.ContactsPermissionAlertNotNow), (dialog, which) -> MessagesController.getGlobalNotificationsSettings().edit().putBoolean("askedAboutFSILockscreen", true).commit())
                         .create());
             }
@@ -13775,7 +13773,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (proxyMenuSubItem != null) {
-            ThemeBind.textColor(proxyMenuSubItem.subtextView, Theme.key_groupcreate_sectionText, getResourceProvider());
+            proxyMenuSubItem.setSubtextColor(getThemedColor(Theme.key_groupcreate_sectionText));
             proxyMenuSubItem.setOnClickListener(v -> {
                 io.dismiss();
                 presentFragment(new ProxyListActivity());

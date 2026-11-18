@@ -12017,9 +12017,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (simpleActionBar != null) {
                     simpleActionBar.setTitle(newString);
                 }
-                if (onlineTextOverride != null) {
-                    onlineTextView.setText(onlineTextOverride);
-                } else if (copyFromChatActivity) {
+                if (copyFromChatActivity) {
                     ChatActivity chatActivity = (ChatActivity) prevFragment;
                     SimpleTextView titleTextView = chatActivity.avatarContainer.getTitleTextView();
                     nameTextView.setText(titleTextView.getText());

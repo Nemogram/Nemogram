@@ -45,7 +45,6 @@ import java.util.Locale;
 
 import org.nemogram.messenger.helpers.ApkInstaller;
 
-public class BlockingUpdateView extends FrameLayout implements NotificationCenter.NotificationCenterDelegate {
 public class BlockingUpdateView extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
 
     private TextView textView;

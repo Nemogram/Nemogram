@@ -31,6 +31,7 @@ import android.widget.TextView;
 
 import org.osmdroid.util.GeoPoint;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.IMapsProvider;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ContactsController;
@@ -381,7 +382,8 @@ public class SharingLiveLocationCell extends FrameLayout implements Theme.Colora
             }
         }
 
-        GeoPoint position = info.marker.getPosition();
+        IMapsProvider.LatLng positionLatLng = info.marker.getPosition();
+        GeoPoint position = new GeoPoint(positionLatLng.latitude, positionLatLng.longitude);
         location.setLatitude(position.getLatitude());
         location.setLongitude(position.getLongitude());
 

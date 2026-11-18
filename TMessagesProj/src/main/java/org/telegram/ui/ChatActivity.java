@@ -6666,7 +6666,6 @@ public class ChatActivity extends BaseFragment implements
                 return super.createAccessibilityNodeInfo();
             }
         };
-        chatListView.addEdgeEffectListener(() -> invalidateMergedVisibleBlurredPositionsAndSources(BLUR_INVALIDATE_FLAG_SCROLL | BLUR_INVALIDATE_FLAG_CLIP));
         if (currentEncryptedChat != null) {
             chatListView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
@@ -33455,7 +33454,7 @@ public class ChatActivity extends BaseFragment implements
                             menuDeleteItem = cell;
                             updateDeleteItemRunnable.run();
                             if (cell.subtextView != null) {
-                                ThemeBind.textColor(cell.subtextView, Theme.key_windowBackgroundWhiteGrayText6, themeDelegate);
+                                cell.setSubtextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText6));
                             } else {
                                 cell.setSubtextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText6));
                             }
@@ -33465,7 +33464,7 @@ public class ChatActivity extends BaseFragment implements
 
                             cell.setSubtext(LocaleController.formatString(R.string.SuggestedOfferPaidUntil, LocaleController.formatDateTime(until, false)));
                             if (cell.subtextView != null) {
-                                ThemeBind.textColor(cell.subtextView, Theme.key_windowBackgroundWhiteGrayText6, themeDelegate);
+                                cell.setSubtextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText6));
                             } else {
                                 cell.setSubtextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText6));
                             }
@@ -48197,7 +48196,6 @@ public class ChatActivity extends BaseFragment implements
                         options.add(OPTION_TRANSLATE);
                         icons.add(R.drawable.msg_translate);
                     }
-                }
                 }
                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
