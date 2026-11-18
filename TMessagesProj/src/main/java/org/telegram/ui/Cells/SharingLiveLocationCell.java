@@ -29,7 +29,6 @@ import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import org.osmdroid.util.GeoPoint;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.IMapsProvider;
 import org.telegram.messenger.FileLog;
@@ -382,10 +381,9 @@ public class SharingLiveLocationCell extends FrameLayout implements Theme.Colora
             }
         }
 
-        IMapsProvider.LatLng positionLatLng = info.marker.getPosition();
-        GeoPoint position = new GeoPoint(positionLatLng.latitude, positionLatLng.longitude);
-        location.setLatitude(position.getLatitude());
-        location.setLongitude(position.getLongitude());
+        IMapsProvider.LatLng position = info.marker.getPosition();
+        location.setLatitude(position.latitude);
+        location.setLongitude(position.longitude);
 
         String time = LocaleController.formatLocationUpdateDate(info.object.edit_date != 0 ? info.object.edit_date : info.object.date);
         if (userLocation != null) {

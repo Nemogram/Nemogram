@@ -278,8 +278,6 @@ public class ApplicationLoader extends Application {
         }
 
         super.onCreate();
-        org.osmdroid.config.Configuration.getInstance().load(this, getSharedPreferences("osmdroid", Context.MODE_PRIVATE));
-        org.osmdroid.config.Configuration.getInstance().setUserAgentValue(getPackageName());
 
         ComponentsHelper.fixComponents(this);
 
@@ -638,7 +636,7 @@ public class ApplicationLoader extends Application {
     }
 
     protected IMapsProvider onCreateMapsProvider() {
-        return new OsmMapsProvider();
+        return new MapLibreMapsProvider();
     }
 
     protected void appCenterLogInternal(Throwable e) {
