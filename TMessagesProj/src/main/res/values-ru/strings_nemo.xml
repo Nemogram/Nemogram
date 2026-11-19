@@ -343,6 +343,13 @@
     <string name="ClearUrlsResetDomainsConfirm">Удалить все исключённые домены?</string>
     <string name="ClearUrlsRules">Правила</string>
     <string name="ClearUrlsUpdateRules">Обновить правила</string>
+    <string name="ClearUrlsUpdateInterval">Частота обновления</string>
+    <string name="ClearUrlsUpdateIntervalDaily">Каждый день</string>
+    <string name="ClearUrlsUpdateInterval3Days">Каждые 3 дня</string>
+    <string name="ClearUrlsUpdateIntervalWeekly">Каждую неделю</string>
+    <string name="ClearUrlsUpdateInterval2Weeks">Каждые 2 недели</string>
+    <string name="ClearUrlsUpdateIntervalMonthly">Каждые 30 дней</string>
+    <string name="ClearUrlsUpdateIntervalNever">Никогда</string>
     <string name="ClearUrlsRulesNever">Не загружены</string>
     <string name="ClearUrlsRulesUpdating">Обновление…</string>
     <string name="ClearUrlsRulesUpdated">Обновлено %s</string>

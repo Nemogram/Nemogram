@@ -170,6 +170,7 @@ public class NemoConfig {
     public static boolean clearUrlsOnSend = true;
     public static boolean clearUrlsUnwrapRedirects = true;
     public static String clearUrlsExcludedDomains = "";
+    public static int clearUrlsUpdateIntervalHours = 168;
 
     public static int iconRoundness = 100;
 
@@ -313,6 +314,7 @@ public class NemoConfig {
             clearUrlsOnSend = preferences.getBoolean("clearUrlsOnSend", true);
             clearUrlsUnwrapRedirects = preferences.getBoolean("clearUrlsUnwrapRedirects", true);
             clearUrlsExcludedDomains = preferences.getString("clearUrlsExcludedDomains", "");
+            clearUrlsUpdateIntervalHours = preferences.getInt("clearUrlsUpdateIntervalHours", 168);
             dialogsMenuOrder = preferences.getString("dialogsMenuOrder", "");
             if (preferences.contains("dialogsMenuHiddenItems")) {
                 dialogsMenuHiddenItems = new HashSet<>(preferences.getStringSet("dialogsMenuHiddenItems", new HashSet<>()));
@@ -1297,6 +1299,12 @@ public class NemoConfig {
         clearUrlsExcludedDomains = joinConfigLines(domains);
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
         preferences.edit().putString("clearUrlsExcludedDomains", clearUrlsExcludedDomains).apply();
+    }
+
+    public static void setClearUrlsUpdateIntervalHours(int hours) {
+        clearUrlsUpdateIntervalHours = Math.max(0, hours);
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
+        preferences.edit().putInt("clearUrlsUpdateIntervalHours", clearUrlsUpdateIntervalHours).apply();
     }
 
     private static Set<String> parseConfigLines(String raw) {

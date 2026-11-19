@@ -346,6 +346,13 @@
     <string name="ClearUrlsResetDomainsConfirm">Remove all excluded domains?</string>
     <string name="ClearUrlsRules">Rules</string>
     <string name="ClearUrlsUpdateRules">Update rules</string>
+    <string name="ClearUrlsUpdateInterval">Update frequency</string>
+    <string name="ClearUrlsUpdateIntervalDaily">Every day</string>
+    <string name="ClearUrlsUpdateInterval3Days">Every 3 days</string>
+    <string name="ClearUrlsUpdateIntervalWeekly">Every week</string>
+    <string name="ClearUrlsUpdateInterval2Weeks">Every 2 weeks</string>
+    <string name="ClearUrlsUpdateIntervalMonthly">Every 30 days</string>
+    <string name="ClearUrlsUpdateIntervalNever">Never</string>
     <string name="ClearUrlsRulesNever">Not downloaded</string>
     <string name="ClearUrlsRulesUpdating">Updating…</string>
     <string name="ClearUrlsRulesUpdated">Updated %s</string>

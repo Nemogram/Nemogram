@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import org.nemogram.messenger.NemoConfig;
 import org.nemogram.messenger.helpers.ClearUrlsHelper;
+import org.nemogram.messenger.helpers.PopupHelper;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.LocaleController;
@@ -42,6 +43,9 @@ public class NemoClearUrlsSettingsActivity extends BaseNemoSettingsActivity {
     private final int resetDomainsRow = rowId++;
 
     private final int updateRulesRow = rowId++;
+    private final int updateIntervalRow = rowId++;
+
+    private static final int[] UPDATE_INTERVAL_HOURS = {24, 72, 168, 336, 720, 0};
 
     private final ArrayList<String> domains = new ArrayList<>();
     private final ArrayList<Integer> domainRows = new ArrayList<>();
@@ -99,6 +103,7 @@ public class NemoClearUrlsSettingsActivity extends BaseNemoSettingsActivity {
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.ClearUrlsRules)));
         items.add(TextDetailSettingsCellFactory.of(updateRulesRow, LocaleController.getString(R.string.ClearUrlsUpdateRules), getRulesStatus()).slug("clearUrlsUpdateRules"));
+        items.add(TextSettingsCellFactory.of(updateIntervalRow, LocaleController.getString(R.string.ClearUrlsUpdateInterval), getUpdateIntervalText()).slug("clearUrlsUpdateInterval"));
         items.add(UItem.asShadow(LocaleController.getString(R.string.ClearUrlsRulesAbout)));
     }
 
@@ -111,6 +116,29 @@ public class NemoClearUrlsSettingsActivity extends BaseNemoSettingsActivity {
             return LocaleController.getString(R.string.ClearUrlsRulesNever);
         }
         return LocaleController.formatString(R.string.ClearUrlsRulesUpdated, LocaleController.formatDateTime(updatedAt / 1000, true));
+    }
+
+    private CharSequence getUpdateIntervalText() {
+        return getUpdateIntervalText(NemoConfig.clearUrlsUpdateIntervalHours);
+    }
+
+    private CharSequence getUpdateIntervalText(int hours) {
+        switch (hours) {
+            case 24:
+                return LocaleController.getString(R.string.ClearUrlsUpdateIntervalDaily);
+            case 72:
+                return LocaleController.getString(R.string.ClearUrlsUpdateInterval3Days);
+            case 168:
+                return LocaleController.getString(R.string.ClearUrlsUpdateIntervalWeekly);
+            case 336:
+                return LocaleController.getString(R.string.ClearUrlsUpdateInterval2Weeks);
+            case 720:
+                return LocaleController.getString(R.string.ClearUrlsUpdateIntervalMonthly);
+            case 0:
+                return LocaleController.getString(R.string.ClearUrlsUpdateIntervalNever);
+            default:
+                return LocaleController.formatPluralString("Days", Math.max(1, hours / 24));
+        }
     }
 
     @Override
@@ -160,6 +188,22 @@ public class NemoClearUrlsSettingsActivity extends BaseNemoSettingsActivity {
             });
         } else if (id == updateRulesRow) {
             updateRules(true);
+        } else if (id == updateIntervalRow) {
+            ArrayList<String> labels = new ArrayList<>();
+            ArrayList<Integer> values = new ArrayList<>();
+            for (int hours : UPDATE_INTERVAL_HOURS) {
+                labels.add(String.valueOf(getUpdateIntervalText(hours)));
+                values.add(hours);
+            }
+            int selected = values.indexOf(NemoConfig.clearUrlsUpdateIntervalHours);
+            if (selected < 0) {
+                selected = 2;
+            }
+            PopupHelper.show(labels, LocaleController.getString(R.string.ClearUrlsUpdateInterval), selected, getParentActivity(), view, i -> {
+                NemoConfig.setClearUrlsUpdateIntervalHours(values.get(i));
+                item.textValue = labels.get(i);
+                listView.adapter.notifyItemChanged(position, PARTIAL);
+            }, resourcesProvider);
         } else {
             int domainIndex = domainRows.indexOf(id);
             if (domainIndex >= 0) {

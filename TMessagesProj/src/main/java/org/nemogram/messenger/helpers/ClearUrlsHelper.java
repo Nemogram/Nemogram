@@ -39,7 +39,6 @@ public final class ClearUrlsHelper {
     private static final String RULES_FILE = "clear_urls_rules.json";
     private static final String PREFS_NAME = "clearurls";
     private static final String PREF_RULES_UPDATED = "rulesUpdated";
-    private static final long AUTO_UPDATE_INTERVAL = 7L * 24L * 60L * 60L * 1000L;
     private static final int MAX_RULES_SIZE = 10 * 1024 * 1024;
     private static final int MAX_REDIRECT_DEPTH = 4;
     private static final long AUTO_UPDATE_RETRY_DELAY = 60L * 60L * 1000L;
@@ -568,7 +567,11 @@ public final class ClearUrlsHelper {
             return false;
         }
         long updatedAt = getRulesUpdatedAt();
-        return updatedAt <= 0 || now - updatedAt > AUTO_UPDATE_INTERVAL;
+        if (updatedAt <= 0) {
+            return true;
+        }
+        int intervalHours = NemoConfig.clearUrlsUpdateIntervalHours;
+        return intervalHours > 0 && now - updatedAt > intervalHours * 60L * 60L * 1000L;
     }
 
     public static void updateRules(UpdateCallback callback) {
