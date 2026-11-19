@@ -51,6 +51,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.nemogram.messenger.NemoConfig;
+import org.nemogram.messenger.helpers.ClearUrlsHelper;
 import org.nemogram.messenger.helpers.WebpageHelper;
 
 public class Browser {
@@ -271,6 +272,9 @@ public class Browser {
     public static void openUrl(final Context context, Uri uri, boolean _allowCustom, boolean tryTelegraph, boolean forceNotInternalForApps, Progress inCaseLoading, String browser, boolean allowIntent, boolean allowInAppBrowser, boolean forceRequest, boolean keepWebAuthTokens) {
         if (context == null || uri == null) {
             return;
+        }
+        if (NemoConfig.clearUrls && NemoConfig.clearUrlsOnOpen) {
+            uri = ClearUrlsHelper.cleanUri(uri);
         }
         if (!keepWebAuthTokens) {
             uri = withoutWebAuthTokens(uri);

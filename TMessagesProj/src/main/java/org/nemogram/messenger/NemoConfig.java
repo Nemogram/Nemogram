@@ -165,6 +165,12 @@ public class NemoConfig {
     public static boolean md3SectionsStyle = false;
     public static int controlsStyle = CONTROLS_STYLE_DEFAULT;
 
+    public static boolean clearUrls = false;
+    public static boolean clearUrlsOnOpen = true;
+    public static boolean clearUrlsOnSend = true;
+    public static boolean clearUrlsUnwrapRedirects = true;
+    public static String clearUrlsExcludedDomains = "";
+
     public static int iconRoundness = 100;
 
     public static int searchBarStyle = SEARCH_BAR_NORMAL;
@@ -302,6 +308,11 @@ public class NemoConfig {
             int savedControlsStyle = preferences.getInt("controlsStyle", CONTROLS_STYLE_DEFAULT);
             controlsStyle = savedControlsStyle == CONTROLS_STYLE_MD3 ? CONTROLS_STYLE_MD3 : CONTROLS_STYLE_DEFAULT;
             iconRoundness = preferences.getInt("iconRoundness", 100);
+            clearUrls = preferences.getBoolean("clearUrls", false);
+            clearUrlsOnOpen = preferences.getBoolean("clearUrlsOnOpen", true);
+            clearUrlsOnSend = preferences.getBoolean("clearUrlsOnSend", true);
+            clearUrlsUnwrapRedirects = preferences.getBoolean("clearUrlsUnwrapRedirects", true);
+            clearUrlsExcludedDomains = preferences.getString("clearUrlsExcludedDomains", "");
             dialogsMenuOrder = preferences.getString("dialogsMenuOrder", "");
             if (preferences.contains("dialogsMenuHiddenItems")) {
                 dialogsMenuHiddenItems = new HashSet<>(preferences.getStringSet("dialogsMenuHiddenItems", new HashSet<>()));
@@ -1252,6 +1263,68 @@ public class NemoConfig {
         iconRoundness = Math.max(0, Math.min(100, roundness));
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
         preferences.edit().putInt("iconRoundness", iconRoundness).apply();
+    }
+
+    public static void toggleClearUrls() {
+        clearUrls = !clearUrls;
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
+        preferences.edit().putBoolean("clearUrls", clearUrls).apply();
+    }
+
+    public static void toggleClearUrlsOnOpen() {
+        clearUrlsOnOpen = !clearUrlsOnOpen;
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
+        preferences.edit().putBoolean("clearUrlsOnOpen", clearUrlsOnOpen).apply();
+    }
+
+    public static void toggleClearUrlsOnSend() {
+        clearUrlsOnSend = !clearUrlsOnSend;
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
+        preferences.edit().putBoolean("clearUrlsOnSend", clearUrlsOnSend).apply();
+    }
+
+    public static void toggleClearUrlsUnwrapRedirects() {
+        clearUrlsUnwrapRedirects = !clearUrlsUnwrapRedirects;
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
+        preferences.edit().putBoolean("clearUrlsUnwrapRedirects", clearUrlsUnwrapRedirects).apply();
+    }
+
+    public static Set<String> getClearUrlsExcludedDomainsSet() {
+        return parseConfigLines(clearUrlsExcludedDomains);
+    }
+
+    public static void saveClearUrlsExcludedDomains(Set<String> domains) {
+        clearUrlsExcludedDomains = joinConfigLines(domains);
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
+        preferences.edit().putString("clearUrlsExcludedDomains", clearUrlsExcludedDomains).apply();
+    }
+
+    private static Set<String> parseConfigLines(String raw) {
+        Set<String> result = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        if (!TextUtils.isEmpty(raw)) {
+            for (String line : raw.split("\n")) {
+                line = line.trim();
+                if (!line.isEmpty()) {
+                    result.add(line);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static String joinConfigLines(Set<String> values) {
+        java.util.TreeSet<String> sorted = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        if (values != null) {
+            sorted.addAll(values);
+        }
+        StringBuilder builder = new StringBuilder();
+        for (String value : sorted) {
+            if (builder.length() > 0) {
+                builder.append('\n');
+            }
+            builder.append(value);
+        }
+        return builder.toString();
     }
 
     public static int getNotificationColor() {

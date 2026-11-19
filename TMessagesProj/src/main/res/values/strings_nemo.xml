@@ -329,6 +329,29 @@
     <string name="ControlsStyleDefault">Default</string>
     <string name="ControlsStyleMD3">MD3</string>
     <string name="ControlsStyleDesc">Changes the look of switches and sliders across the app.</string>
+    <string name="ClearUrls">Clear URLs</string>
+    <string name="ClearUrlsAbout">Removes tracking parameters such as utm_*, fbclid and gclid from links.</string>
+    <string name="ClearUrlsEnable">Enable Clear URLs</string>
+    <string name="ClearUrlsOnOpen">When opening links</string>
+    <string name="ClearUrlsOnSend">When sending messages</string>
+    <string name="ClearUrlsUnwrapRedirects">Unwrap redirect links</string>
+    <string name="ClearUrlsUnwrapRedirectsAbout">Replace tracking redirectors such as google.com/url or l.facebook.com/l.php with the real destination.</string>
+    <string name="ClearUrlsExcludedDomains">Excluded domains</string>
+    <string name="ClearUrlsAddDomain">Add domain</string>
+    <string name="ClearUrlsAddDomainHint">example.com</string>
+    <string name="ClearUrlsResetDomains">Reset excluded domains</string>
+    <string name="ClearUrlsInvalidDomain">Enter a valid domain</string>
+    <string name="ClearUrlsDeleteDomainTitle">Delete domain</string>
+    <string name="ClearUrlsDeleteDomainMessage">Stop excluding “%s”?</string>
+    <string name="ClearUrlsResetDomainsConfirm">Remove all excluded domains?</string>
+    <string name="ClearUrlsRules">Rules</string>
+    <string name="ClearUrlsUpdateRules">Update rules</string>
+    <string name="ClearUrlsRulesNever">Not downloaded</string>
+    <string name="ClearUrlsRulesUpdating">Updating…</string>
+    <string name="ClearUrlsRulesUpdated">Updated %s</string>
+    <string name="ClearUrlsRulesUpdatedBulletin">Link cleaning rules updated (%d rules)</string>
+    <string name="ClearUrlsRulesUpdateFailed">Could not update the rules catalog</string>
+    <string name="ClearUrlsRulesAbout">Rules come from a merged catalog of ClearURLs, Brave, Firefox and AdGuard and are stored on this device.</string>
 
     <!-- Accessibility -->
     <string name="AccessibilitySettings">Accessibility settings</string>

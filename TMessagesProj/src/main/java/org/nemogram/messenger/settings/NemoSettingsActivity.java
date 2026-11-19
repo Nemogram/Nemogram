@@ -43,6 +43,7 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
     private final int generalRow = rowId++;
     private final int appearanceRow = rowId++;
     private final int chatRow = rowId++;
+    private final int clearUrlsRow = rowId++;
     private final int stickersAndGifsRow = rowId++;
     private final int keywordFilterRow = rowId++;
     private final int passcodeRow = rowId++;
@@ -112,6 +113,7 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.NemoSettingsSectionSecurity)));
         items.add(SettingsActivity.SettingCell.Factory.of(keywordFilterRow, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.msg_filled_blocked, LocaleController.getString(R.string.KeywordFilter)).slug("keywordFilter"));
+        items.add(SettingsActivity.SettingCell.Factory.of(clearUrlsRow, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.story_link, LocaleController.getString(R.string.ClearUrls)).slug("clearUrls"));
         if (!PasscodeHelper.isSettingsHidden()) {
             items.add(SettingsActivity.SettingCell.Factory.of(passcodeRow, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_privacy, LocaleController.getString(R.string.PasscodeNemo)).slug("passcode"));
         }
@@ -135,6 +137,8 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
         var id = item.id;
         if (id == chatRow) {
             presentFragment(new NemoChatSettingsActivity());
+        } else if (id == clearUrlsRow) {
+            presentFragment(new NemoClearUrlsSettingsActivity());
         } else if (id == stickersAndGifsRow) {
             presentFragment(new NemoStickerSettingsActivity());
         } else if (id == keywordFilterRow) {
@@ -187,6 +191,8 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
             return new NemoAppearanceSettingsActivity();
         } else if (icon == R.drawable.settings_chat) {
             return new NemoChatSettingsActivity();
+        } else if (icon == R.drawable.story_link) {
+            return new NemoClearUrlsSettingsActivity();
         } else if (icon == R.drawable.msg_sticker) {
             return new NemoStickerSettingsActivity();
         } else if (icon == R.drawable.filled_premium_away) {
@@ -203,6 +209,7 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
                 R.drawable.filled_poll_multiple_24,
                 R.drawable.settings_features,
                 R.drawable.settings_chat,
+                R.drawable.story_link,
                 R.drawable.msg_sticker,
                 R.drawable.filled_premium_away,
                 R.drawable.msg_filled_blocked,

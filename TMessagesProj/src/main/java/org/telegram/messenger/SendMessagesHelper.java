@@ -52,6 +52,8 @@ import androidx.collection.LongSparseArray;
 import androidx.core.view.inputmethod.InputContentInfoCompat;
 
 import org.json.JSONObject;
+import org.nemogram.messenger.NemoConfig;
+import org.nemogram.messenger.helpers.ClearUrlsHelper;
 import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.messenger.support.SparseLongArray;
 import org.telegram.messenger.utils.EphemeralMessagesHelper;
@@ -4507,6 +4509,23 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
         if (message == null && caption == null && richMessage == null) {
             caption = "";
+        }
+
+        if (NemoConfig.clearUrls && NemoConfig.clearUrlsOnSend && retryMessageObject == null && richMessage == null) {
+            ClearUrlsHelper.CleanedText cleanedMessage = ClearUrlsHelper.cleanText(message);
+            if (cleanedMessage != null) {
+                message = cleanedMessage.text;
+                entities = ClearUrlsHelper.adjustEntities(entities, cleanedMessage.edits);
+                sendMessageParams.message = message;
+                sendMessageParams.entities = entities;
+            }
+            ClearUrlsHelper.CleanedText cleanedCaption = ClearUrlsHelper.cleanText(caption);
+            if (cleanedCaption != null) {
+                caption = cleanedCaption.text;
+                entities = ClearUrlsHelper.adjustEntities(entities, cleanedCaption.edits);
+                sendMessageParams.caption = caption;
+                sendMessageParams.entities = entities;
+            }
         }
 
         long _payStars = getMessagesController().getSendPaidMessagesStars(peer);

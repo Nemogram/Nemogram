@@ -51,6 +51,8 @@ import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 
 import org.nemogram.messenger.FirebaseFix;
+import org.nemogram.messenger.NemoConfig;
+import org.nemogram.messenger.helpers.ClearUrlsHelper;
 import org.nemogram.messenger.helpers.ComponentsHelper;
 
 public class ApplicationLoader extends Application {
@@ -351,6 +353,15 @@ public class ApplicationLoader extends Application {
 
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
+
+        AndroidUtilities.runOnUIThread(() -> Utilities.globalQueue.postRunnable(() -> {
+            if (NemoConfig.clearUrls) {
+                ClearUrlsHelper.preload();
+                if (ClearUrlsHelper.shouldAutoUpdate()) {
+                    ClearUrlsHelper.updateRules(null);
+                }
+            }
+        }), 15000);
 
         //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
         //    Choreographer60FpsContent.getInstance().addFrameCallback(debugEverySecondChecks, 1);

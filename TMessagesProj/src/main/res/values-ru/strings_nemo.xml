@@ -101,7 +101,7 @@
     <string name="MutualContact">Общий контакт</string>
     <string name="MutualContactDescription">Этот контакт является общим.</string>
     <string name="InviteTextNemo">Привет, я использую Nemogram для переписки. Присоединяйся! Скачать его можно здесь: %1$s</string>
-    <string name="NemogramVersion">Nemogram %1$s\nНа основе Telegram %2$s\nФорк Nekogram\nДизайн %3$s</string>    
+    <string name="NemogramVersion">Nemogram %1$s\nНа основе Telegram %2$s\nФорк Nekogram\nДизайн %3$s</string>
     <string name="UpdateInstalling">Установка обновления…</string>
     <string name="UpdateInstallingNotification">После завершения обновления появится уведомление.</string>
     <string name="UpdateInstallingRelaunch">Когда обновление завершится, приложение будет перезапущено.</string>
@@ -326,6 +326,29 @@
     <string name="ControlsStyleDefault">Стандартный</string>
     <string name="ControlsStyleMD3">MD3</string>
     <string name="ControlsStyleDesc">Меняет внешний вид переключателей и слайдеров во всём приложении.</string>
+    <string name="ClearUrls">Очистка ссылок</string>
+    <string name="ClearUrlsAbout">Удаляет трекинг-параметры вида utm_*, fbclid и gclid из ссылок.</string>
+    <string name="ClearUrlsEnable">Включить очистку ссылок</string>
+    <string name="ClearUrlsOnOpen">При открытии ссылок</string>
+    <string name="ClearUrlsOnSend">При отправке сообщений</string>
+    <string name="ClearUrlsUnwrapRedirects">Разворачивать редиректы</string>
+    <string name="ClearUrlsUnwrapRedirectsAbout">Заменять трекинг-редиректы вида google.com/url или l.facebook.com/l.php на реальный адрес.</string>
+    <string name="ClearUrlsExcludedDomains">Исключённые домены</string>
+    <string name="ClearUrlsAddDomain">Добавить домен</string>
+    <string name="ClearUrlsAddDomainHint">example.com</string>
+    <string name="ClearUrlsResetDomains">Сбросить исключённые домены</string>
+    <string name="ClearUrlsInvalidDomain">Введите корректный домен</string>
+    <string name="ClearUrlsDeleteDomainTitle">Удалить домен</string>
+    <string name="ClearUrlsDeleteDomainMessage">Перестать исключать «%s»?</string>
+    <string name="ClearUrlsResetDomainsConfirm">Удалить все исключённые домены?</string>
+    <string name="ClearUrlsRules">Правила</string>
+    <string name="ClearUrlsUpdateRules">Обновить правила</string>
+    <string name="ClearUrlsRulesNever">Не загружены</string>
+    <string name="ClearUrlsRulesUpdating">Обновление…</string>
+    <string name="ClearUrlsRulesUpdated">Обновлено %s</string>
+    <string name="ClearUrlsRulesUpdatedBulletin">Правила очистки ссылок обновлены (%d правил)</string>
+    <string name="ClearUrlsRulesUpdateFailed">Не удалось обновить каталог правил</string>
+    <string name="ClearUrlsRulesAbout">Правила берутся из объединённого каталога ClearURLs, Brave, Firefox и AdGuard и хранятся на устройстве.</string>
 
     <!-- Accessibility -->
     <string name="AccessibilitySettings">Настройки доступности</string>

@@ -15,6 +15,7 @@ import org.nemogram.messenger.settings.BaseNemoSettingsActivity;
 import org.nemogram.messenger.settings.NemoAboutSettingsActivity;
 import org.nemogram.messenger.settings.NemoAppearanceSettingsActivity;
 import org.nemogram.messenger.settings.NemoChatSettingsActivity;
+import org.nemogram.messenger.settings.NemoClearUrlsSettingsActivity;
 import org.nemogram.messenger.settings.NemoEmojiSettingsActivity;
 import org.nemogram.messenger.settings.NemoExperimentalSettingsActivity;
 import org.nemogram.messenger.settings.NemoGeneralSettingsActivity;
@@ -52,6 +53,10 @@ public class SettingsHelper {
                 case "chats":
                 case "c":
                     fragment = new NemoChatSettingsActivity();
+                    break;
+                case "clearurls":
+                case "cu":
+                    fragment = new NemoClearUrlsSettingsActivity();
                     break;
                 case "experimental":
                 case "e":
