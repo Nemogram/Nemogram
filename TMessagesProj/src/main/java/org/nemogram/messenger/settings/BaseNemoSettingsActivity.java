@@ -1,39 +1,27 @@
 package org.nemogram.messenger.settings;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Rect;
-import android.graphics.RectF;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
-import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.INavigationLayout;
+import org.telegram.ui.ActionBar.SimpleActionBarMenu;
+import org.telegram.ui.ActionBar.SimpleActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckbox2Cell;
 import org.telegram.ui.Cells.TextDetailSettingsCell;
 import org.telegram.ui.Cells.TextSettingsCell;
-import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.BulletinFactory;
-import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
@@ -41,10 +29,6 @@ import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalRecyclerView;
-import org.telegram.ui.Components.blur3.DownscaleScrollableNoiseSuppressor;
-import org.telegram.ui.Components.blur3.ViewGroupPartRenderer;
-import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
-import org.telegram.utils.glass.source.GlassSourceRenderNode;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -55,10 +39,8 @@ public abstract class BaseNemoSettingsActivity extends BaseFragment {
 
     protected SizeNotifierFrameLayout contentView;
     protected UniversalRecyclerView listView;
-    protected LinearLayoutManager layoutManager;
     protected Theme.ResourcesProvider resourcesProvider;
-    protected View actionBarBackground;
-    protected ActionBarMenuItem searchItem;
+    protected SimpleActionBarMenuItem searchItem;
 
     protected int rowId = 1;
 
@@ -68,56 +50,13 @@ public abstract class BaseNemoSettingsActivity extends BaseFragment {
 
     public BaseNemoSettingsActivity(Bundle args) {
         super(args);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
-            iBlur3SourceGlassFrosted = new GlassSourceRenderNode(null);
-        } else {
-            scrollableViewNoiseSuppressor = null;
-            iBlur3SourceGlassFrosted = null;
-        }
     }
 
     @Override
     public View createView(Context context) {
-        contentView = new SizeNotifierFrameLayout(context) {
-            @Override
-            protected void dispatchDraw(Canvas canvas) {
-                if (Build.VERSION.SDK_INT >= 31 && scrollableViewNoiseSuppressor != null) {
-                    blur3_InvalidateBlur();
+        setHasOwnBackground(true);
 
-                    final int width = getMeasuredWidth();
-                    final int height = getMeasuredHeight();
-                    if (iBlur3SourceGlassFrosted != null && !iBlur3SourceGlassFrosted.inRecording()) {
-                        final Canvas c = iBlur3SourceGlassFrosted.beginRecording(width, height);
-                        c.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
-                        if (SharedConfig.chatBlurEnabled()) {
-                            scrollableViewNoiseSuppressor.draw(c, DownscaleScrollableNoiseSuppressor.DRAW_FROSTED_GLASS);
-                        }
-                        iBlur3SourceGlassFrosted.endRecording();
-                    }
-                }
-                super.dispatchDraw(canvas);
-            }
-
-            @Override
-            public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null) {
-                    canvas.drawRect(rectTmp, blurScrimPaint);
-                    return;
-                }
-
-                canvas.save();
-                canvas.translate(0, -y);
-                iBlur3SourceGlassFrosted.draw(canvas, rectTmp.left, rectTmp.top + y, rectTmp.right, rectTmp.bottom + y);
-                canvas.restore();
-
-                final int oldScrimAlpha = blurScrimPaint.getAlpha();
-                blurScrimPaint.setAlpha(ChatActivity.ACTION_BAR_BLUR_ALPHA);
-                canvas.drawRect(rectTmp, blurScrimPaint);
-                blurScrimPaint.setAlpha(oldScrimAlpha);
-            }
-        };
+        contentView = new SizeNotifierFrameLayout(context);
         contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onItemClick, (item, view, position, x, y) -> {
@@ -151,135 +90,13 @@ public abstract class BaseNemoSettingsActivity extends BaseFragment {
         };
         listView.adapter.setApplyBackground(false);
         listView.setClipToPadding(false);
-        listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && scrollableViewNoiseSuppressor != null) {
-                    scrollableViewNoiseSuppressor.onScrolled(dx, dy);
-                    blur3_InvalidateBlur();
-                }
-            }
-        });
-        iBlur3Capture = new ViewGroupPartRenderer(listView, contentView, listView::drawChild);
-        listView.addEdgeEffectListener(() -> listView.postOnAnimation(this::blur3_InvalidateBlur));
         listView.setSections();
-        if (!actionBar.getOccupyStatusBar()) {
-            listView.setPadding(0, needActionBarPadding() ? ActionBar.getCurrentActionBarHeight() : AndroidUtilities.dp(12), 0, 0);
-        }
+        listView.setSectionsDrawBackground(true);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
-        actionBarBackground = new View(context) {
-            private final Paint blurScrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            @Override
-            protected void onDraw(@NonNull Canvas canvas) {
-                int top = actionBar.getHeight();
-                AndroidUtilities.rectTmp2.set(0, 0, getMeasuredWidth(), top);
-                blurScrimPaint.setColor(Theme.getColor(Theme.key_actionBarDefault, resourceProvider));
-                contentView.drawBlurRect(canvas, 0, AndroidUtilities.rectTmp2, blurScrimPaint, true);
-                if (getParentLayout() != null) {
-                    getParentLayout().drawHeaderShadow(canvas, top);
-                }
-            }
-        };
-        contentView.addView(actionBarBackground, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 200, Gravity.TOP));
-        contentView.addView(actionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP));
-
-        listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                updateActionBarVisible();
-            }
-        });
-
-        updateActionBarVisible(true, false);
-
-        return fragmentView = contentView;
-    }
-
-    protected void createSearchItem(ActionBarMenu menu, ActionBarMenuItem.ActionBarMenuItemSearchListener searchListener) {
-        searchItem = menu.addItem(0, R.drawable.outline_header_search, resourceProvider).setIsSearchField(true).setActionBarMenuItemSearchListener(searchListener);
-        searchItem.setSearchFieldHint(LocaleController.getString(R.string.Search));
-        searchItem.setContentDescription(LocaleController.getString(R.string.Search));
-    }
-
-    protected boolean isSearchFieldVisible() {
-        return searchItem != null && searchItem.isSearchFieldVisible2();
-    }
-
-    @Override
-    public boolean onBackPressed(boolean invoked) {
-        if (isSearchFieldVisible()) {
-            if (invoked) actionBar.closeSearchField();
-            return false;
-        }
-        return super.onBackPressed(invoked);
-    }
-
-    private boolean actionBarVisible;
-    private ValueAnimator actionBarVisibleAnimator;
-
-    protected void updateActionBarVisible() {
-        updateActionBarVisible(false, true);
-    }
-
-    private void updateActionBarVisible(boolean force, boolean animated) {
-        final boolean visible;
-        if (isSearchFieldVisible()) {
-            visible = true;
-        } else if (listView.getChildCount() > 0) {
-            var firstChild = listView.getChildAt(0);
-            visible = needActionBarPadding() ? listView.canScrollVertically(-1) : (
-                    listView.getChildAdapterPosition(firstChild) > 0 ||
-                            firstChild.getY() + firstChild.getHeight() < actionBar.getHeight()
-            );
-        } else {
-            visible = false;
-        }
-        if (actionBarVisible == visible && !force) return;
-
-        actionBarVisible = visible;
-        if (actionBarVisibleAnimator != null) {
-            actionBarVisibleAnimator.cancel();
-            actionBarVisibleAnimator = null;
-        }
-        if (!animated) {
-            if (!needActionBarPadding())
-                actionBar.getTitlesContainer().setAlpha(visible ? 1.0f : 0.0f);
-            actionBarBackground.setAlpha(visible ? 1.0f : 0.0f);
-        } else {
-            actionBarVisibleAnimator = ValueAnimator.ofFloat(actionBarBackground.getAlpha(), visible ? 1.0f : 0.0f);
-            actionBarVisibleAnimator.addUpdateListener(a -> {
-                final float t = (float) a.getAnimatedValue();
-                if (!needActionBarPadding()) actionBar.getTitlesContainer().setAlpha(t);
-                actionBarBackground.setAlpha(t);
-            });
-            actionBarVisibleAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-            actionBarVisibleAnimator.setDuration(420);
-            actionBarVisibleAnimator.start();
-        }
-    }
-
-
-    @Override
-    public void setParentLayout(INavigationLayout layout) {
-        if (layout != null && layout.getLastFragment() != null) {
-            resourcesProvider = layout.getLastFragment().getResourceProvider();
-        }
-        super.setParentLayout(layout);
-    }
-
-    @Override
-    public ActionBar createActionBar(Context context) {
-        var actionBar = super.createActionBar(context);
-        actionBar.setBackgroundColor(Color.TRANSPARENT);
-        actionBar.setAddToContainer(false);
-        actionBar.setUseContainerForTitles();
-        actionBar.setOccupyStatusBar(!AndroidUtilities.isTablet());
-        actionBar.setTitle(getActionBarTitle());
-        actionBar.setTitleColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-        actionBar.setItemsColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), false);
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+        simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        simpleActionBar.setTitle(getActionBarTitle());
+        simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
@@ -287,8 +104,46 @@ public abstract class BaseNemoSettingsActivity extends BaseFragment {
                 }
             }
         });
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        return actionBar;
+
+        return fragmentView = contentView;
+    }
+
+    @Override
+    protected boolean useSimpleActionBar() {
+        return true;
+    }
+
+    @Override
+    protected RecyclerListView getListViewForSimpleGlass() {
+        return listView;
+    }
+
+    protected void createSearchItem(SimpleActionBarMenu menu, ActionBarMenuItem.ActionBarMenuItemSearchListener searchListener) {
+        searchItem = menu.addItem(0, R.drawable.outline_header_search);
+        searchItem.setIsSearchField(true).setActionBarMenuItemSearchListener(searchListener);
+        searchItem.setSearchFieldHint(LocaleController.getString(R.string.Search));
+        searchItem.setContentDescription(LocaleController.getString(R.string.Search));
+    }
+
+    protected boolean isSearchFieldVisible() {
+        return simpleActionBar != null && simpleActionBar.isSearchFieldVisible();
+    }
+
+    @Override
+    public boolean onBackPressed(boolean invoked) {
+        if (isSearchFieldVisible()) {
+            if (invoked) simpleActionBar.closeSearchField();
+            return false;
+        }
+        return super.onBackPressed(invoked);
+    }
+
+    @Override
+    public void setParentLayout(INavigationLayout layout) {
+        if (layout != null && layout.getLastFragment() != null) {
+            resourcesProvider = layout.getLastFragment().getResourceProvider();
+        }
+        super.setParentLayout(layout);
     }
 
     protected String getKey() {
@@ -307,10 +162,6 @@ public abstract class BaseNemoSettingsActivity extends BaseFragment {
 
     public Integer getSelectorColor(int position) {
         return getThemedColor(Theme.key_listSelector);
-    }
-
-    protected boolean needActionBarPadding() {
-        return true;
     }
 
     protected void showRestartBulletin() {
@@ -362,39 +213,6 @@ public abstract class BaseNemoSettingsActivity extends BaseFragment {
     @Override
     public boolean isSupportEdgeToEdge() {
         return true;
-    }
-
-    @Override
-    public void onInsets(int left, int top, int right, int bottom) {
-        var topPadding = needActionBarPadding() ? ActionBar.getCurrentActionBarHeight() : AndroidUtilities.dp(12);
-        listView.setPadding(0, top + topPadding, 0, bottom);
-        super.onInsets(left, top, right, bottom);
-    }
-
-    /* Blur */
-
-    private final @Nullable DownscaleScrollableNoiseSuppressor scrollableViewNoiseSuppressor;
-    private final @Nullable GlassSourceRenderNode iBlur3SourceGlassFrosted;
-
-    private IBlur3Capture iBlur3Capture;
-
-    private final ArrayList<RectF> iBlur3Positions = new ArrayList<>();
-    private final RectF iBlur3PositionActionBar = new RectF();
-
-    {
-        iBlur3Positions.add(iBlur3PositionActionBar);
-    }
-
-    private void blur3_InvalidateBlur() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || scrollableViewNoiseSuppressor == null) {
-            return;
-        }
-
-        final int additionalList = AndroidUtilities.dp(48);
-        iBlur3PositionActionBar.set(0, -additionalList, fragmentView.getMeasuredWidth(), actionBar.getMeasuredHeight() + additionalList);
-
-        scrollableViewNoiseSuppressor.setupRenderNodes(iBlur3Positions, 1);
-        scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, fragmentView.getMeasuredWidth(), fragmentView.getMeasuredHeight());
     }
 
     protected static class TextSettingsCellFactory extends UItem.UItemFactory<TextSettingsCell> {

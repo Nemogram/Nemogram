@@ -64,20 +64,18 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
     public View createView(Context context) {
         var fragmentView = super.createView(context);
 
-        var menu = actionBar.createMenu();
+        var menu = simpleActionBar.createMenu();
         createSearchItem(menu, new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
 
             @Override
             public void onSearchCollapse() {
                 animatorSearchPageVisible.setValue(false, true);
-                updateActionBarVisible();
                 listView.adapter.update(true);
             }
 
             @Override
             public void onSearchExpand() {
                 animatorSearchPageVisible.setValue(true, true);
-                updateActionBarVisible();
                 search("");
                 listView.adapter.update(true);
             }

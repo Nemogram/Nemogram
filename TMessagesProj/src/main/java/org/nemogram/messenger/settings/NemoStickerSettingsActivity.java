@@ -63,7 +63,7 @@ public class NemoStickerSettingsActivity extends BaseNemoSettingsActivity implem
     public View createView(Context context) {
         var fragmentView = super.createView(context);
 
-        var menu = actionBar.createMenu();
+        var menu = simpleActionBar.createMenu();
         resetItem = menu.addItem(0, R.drawable.msg_reset);
         resetItem.setContentDescription(LocaleController.getString(R.string.ResetStickerSize));
         resetItem.setTag(null);

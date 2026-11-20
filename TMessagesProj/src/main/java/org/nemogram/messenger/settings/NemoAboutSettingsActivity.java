@@ -78,11 +78,6 @@ public class NemoAboutSettingsActivity extends BaseNemoSettingsActivity {
     }
 
     @Override
-    protected boolean needActionBarPadding() {
-        return false;
-    }
-
-    @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asCustomShadow(topView, 188));
         items.add(SettingsActivity.SettingCell.Factory.of(channelRow, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_channel, LocaleController.getString(R.string.OfficialChannel), "@NemogramUpdates").slug("channel"));
