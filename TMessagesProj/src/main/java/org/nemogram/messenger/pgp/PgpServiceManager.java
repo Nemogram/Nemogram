@@ -51,6 +51,16 @@ public class PgpServiceManager {
     }
 
     public static void startUserInteraction(Activity activity, PendingIntent pendingIntent) {
+        if (activity == null || pendingIntent == null) {
+            FileLog.e("PGP: missing user interaction intent");
+            PgpServiceManager manager = getInstance();
+            PendingResume resume = manager.pendingResume;
+            manager.pendingResume = null;
+            if (resume != null) {
+                resume.onResumed(Activity.RESULT_CANCELED, null);
+            }
+            return;
+        }
         try {
             activity.startIntentSenderForResult(pendingIntent.getIntentSender(), REQUEST_CODE_USER_INTERACTION, null, 0, 0, 0);
         } catch (IntentSender.SendIntentException e) {
