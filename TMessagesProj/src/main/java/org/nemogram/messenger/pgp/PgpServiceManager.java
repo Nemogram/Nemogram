@@ -327,7 +327,12 @@ public class PgpServiceManager {
         int resultCode = result.getIntExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_ERROR);
         switch (resultCode) {
             case OpenPgpApi.RESULT_CODE_SUCCESS: {
-                callback.onSuccess(new String(os.toByteArray(), StandardCharsets.UTF_8));
+                String text = new String(os.toByteArray(), StandardCharsets.UTF_8);
+                if (!PgpUtils.isArmoredMessage(text)) {
+                    callback.onError("OpenPGP provider returned an invalid message");
+                    return;
+                }
+                callback.onSuccess(text);
                 break;
             }
             case OpenPgpApi.RESULT_CODE_USER_INTERACTION_REQUIRED: {
