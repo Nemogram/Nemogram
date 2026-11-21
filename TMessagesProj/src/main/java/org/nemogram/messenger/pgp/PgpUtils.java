@@ -7,7 +7,8 @@ public class PgpUtils {
     public static final String ARMOR_BEGIN = "-----BEGIN PGP MESSAGE-----";
     public static final String ARMOR_END = "-----END PGP MESSAGE-----";
 
-    private static final Pattern HEX_CLEANUP = Pattern.compile("[^0-9A-Fa-f]");
+    private static final Pattern KEY_SEPARATORS = Pattern.compile("[\\s:\\-]");
+    private static final Pattern HEX_ONLY = Pattern.compile("[0-9A-Fa-f]+");
 
     private PgpUtils() {
     }
@@ -24,15 +25,17 @@ public class PgpUtils {
         if (input == null) {
             return 0;
         }
-        String cleaned = HEX_CLEANUP.matcher(input.trim()).replaceAll("");
-        if (cleaned.isEmpty()) {
+        String cleaned = KEY_SEPARATORS.matcher(input.trim()).replaceAll("");
+        if (cleaned.startsWith("0x") || cleaned.startsWith("0X")) {
+            cleaned = cleaned.substring(2);
+        }
+        if (cleaned.isEmpty() || !HEX_ONLY.matcher(cleaned).matches()) {
             return 0;
         }
-        if (cleaned.length() > 16) {
-            if (cleaned.length() != 40) {
-                return 0;
-            }
+        if (cleaned.length() == 40) {
             cleaned = cleaned.substring(cleaned.length() - 16);
+        } else if (cleaned.length() != 16) {
+            return 0;
         }
         try {
             return Long.parseUnsignedLong(cleaned, 16);
@@ -42,6 +45,10 @@ public class PgpUtils {
     }
 
     public static String formatKeyId(long keyId) {
-        return "0x" + Long.toHexString(keyId).toUpperCase();
+        String hex = Long.toHexString(keyId).toUpperCase();
+        while (hex.length() < 16) {
+            hex = "0" + hex;
+        }
+        return "0x" + hex;
     }
 }

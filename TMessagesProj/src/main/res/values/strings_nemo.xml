@@ -289,7 +289,7 @@
     <string name="PgpChatEncryption">OpenPGP encryption</string>
     <string name="PgpChatEncryptionAbout">When enabled, outgoing text messages in this chat are encrypted with the recipient\'s OpenPGP key before sending.</string>
     <string name="PgpRecipientKey">Recipient\'s key ID or fingerprint</string>
-    <string name="PgpRecipientKeyHint">e.g. 0x1A2B3C4D or a full 40-character fingerprint</string>
+    <string name="PgpRecipientKeyHint">e.g. 0x1A2B3C4D5E6F7A8B or a full 40-character fingerprint</string>
     <string name="PgpRecipientKeyChecking">Checking key…</string>
     <string name="PgpRecipientKeySaved">Recipient key saved</string>
     <string name="PgpRecipientKeyMissing">Recipient key is not set for this chat</string>

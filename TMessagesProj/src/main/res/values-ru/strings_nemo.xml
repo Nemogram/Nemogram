@@ -286,7 +286,7 @@
     <string name="PgpChatEncryption">Шифрование OpenPGP</string>
     <string name="PgpChatEncryptionAbout">Если включено, исходящие текстовые сообщения в этом чате шифруются ключом получателя перед отправкой.</string>
     <string name="PgpRecipientKey">ID или отпечаток ключа получателя</string>
-    <string name="PgpRecipientKeyHint">например, 0x1A2B3C4D или полный 40-значный отпечаток</string>
+    <string name="PgpRecipientKeyHint">например, 0x1A2B3C4D5E6F7A8B или полный 40-значный отпечаток</string>
     <string name="PgpRecipientKeyChecking">Проверка ключа…</string>
     <string name="PgpRecipientKeySaved">Ключ получателя сохранён</string>
     <string name="PgpRecipientKeyMissing">Ключ получателя для этого чата не задан</string>
