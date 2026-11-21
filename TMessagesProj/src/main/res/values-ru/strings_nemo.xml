@@ -290,6 +290,8 @@
     <string name="PgpRecipientKeyChecking">Проверка ключа…</string>
     <string name="PgpRecipientKeySaved">Ключ получателя сохранён</string>
     <string name="PgpRecipientKeyMissing">Ключ получателя для этого чата не задан</string>
+    <string name="PgpForwardNotAllowed">В этот чат можно пересылать только сообщения OpenPGP</string>
+    <string name="PgpRichTextNotAllowed">Форматированный текст нельзя зашифровать через OpenPGP</string>
     <string name="PgpDecrypting">Расшифровка…</string>
     <string name="PgpDecryptFailed">Не удалось расшифровать сообщение</string>
     <string name="PgpMessageNotSigned">Сообщение не подписано</string>

@@ -293,6 +293,8 @@
     <string name="PgpRecipientKeyChecking">Checking key…</string>
     <string name="PgpRecipientKeySaved">Recipient key saved</string>
     <string name="PgpRecipientKeyMissing">Recipient key is not set for this chat</string>
+    <string name="PgpForwardNotAllowed">Only OpenPGP messages can be forwarded to this chat</string>
+    <string name="PgpRichTextNotAllowed">Rich text can\'t be encrypted with OpenPGP</string>
     <string name="PgpDecrypting">Decrypting…</string>
     <string name="PgpDecryptFailed">Could not decrypt message</string>
     <string name="PgpMessageNotSigned">This message is not signed</string>

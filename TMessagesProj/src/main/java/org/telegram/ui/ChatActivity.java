@@ -15411,6 +15411,11 @@ public class ChatActivity extends BaseFragment implements
         if (arrayList == null || arrayList.isEmpty()) {
             return;
         }
+        final long targetDialogId = did != 0 ? did : dialog_id;
+        if (org.nemogram.messenger.pgp.PgpConfig.isDialogEncrypted(currentAccount, targetDialogId) && !allMessagesArePgp(arrayList)) {
+            BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.PgpForwardNotAllowed), themeDelegate).show();
+            return;
+        }
         if (did == 0 && !checkSlowModeAlert()) {
             return;
         }
@@ -15428,6 +15433,19 @@ public class ChatActivity extends BaseFragment implements
                 hideFieldPanel(true);
             });
         }
+    }
+
+    private static boolean allMessagesArePgp(ArrayList<MessageObject> messages) {
+        for (int i = 0, size = messages.size(); i < size; i++) {
+            MessageObject message = messages.get(i);
+            if (message == null || message.messageOwner == null) {
+                return false;
+            }
+            if (!message.isPgpMessage && !org.nemogram.messenger.pgp.PgpUtils.isArmoredMessage(message.messageOwner.message)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public boolean shouldShowImport() {

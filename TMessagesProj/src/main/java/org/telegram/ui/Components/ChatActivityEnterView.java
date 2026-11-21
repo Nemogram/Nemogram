@@ -7482,6 +7482,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 millisecondsRecorded = 0;
                 return;
             } else if (richDraftActive && richDraftMessage != null) {
+                if (org.nemogram.messenger.pgp.PgpConfig.isDialogEncrypted(currentAccount, dialog_id)) {
+                    BulletinFactory.of(parentFragment).createErrorBulletin(LocaleController.getString(R.string.PgpRichTextNotAllowed)).show();
+                    return;
+                }
                 sendRichDraft(notify, scheduleDate, scheduleRepeatPeriod, payStars);
                 return;
             }
