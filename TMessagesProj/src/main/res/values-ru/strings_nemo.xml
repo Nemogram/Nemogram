@@ -289,6 +289,7 @@
     <string name="PgpRecipientKeyHint">например, 0x1A2B3C4D или полный 40-значный отпечаток</string>
     <string name="PgpRecipientKeyChecking">Проверка ключа…</string>
     <string name="PgpRecipientKeySaved">Ключ получателя сохранён</string>
+    <string name="PgpRecipientKeyMissing">Ключ получателя для этого чата не задан</string>
     <string name="PgpDecrypting">Расшифровка…</string>
     <string name="PgpDecryptFailed">Не удалось расшифровать сообщение</string>
     <string name="PgpEncryptedMessage">Зашифровано с помощью OpenPGP</string>

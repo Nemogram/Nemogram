@@ -7882,6 +7882,10 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         long pgpDialogId = parentFragment != null ? parentFragment.getDialogId() : 0;
         if (pgpDialogId != 0 && text != null && text.length() != 0 && org.nemogram.messenger.pgp.PgpConfig.isDialogEncrypted(pgpDialogId)) {
+            if (org.nemogram.messenger.pgp.PgpConfig.getDialogKeyId(pgpDialogId) == 0) {
+                BulletinFactory.of(parentFragment).createErrorBulletin(LocaleController.getString(R.string.PgpRecipientKeyMissing)).show();
+                return false;
+            }
             processSendingEncryptedText(pgpDialogId, text, notify, scheduleDate, scheduleRepeatPeriod, payStars);
             return true;
         }
@@ -8012,7 +8016,9 @@ public class ChatActivityEnterView extends FrameLayout implements
     private void processSendingEncryptedText(long dialogId, CharSequence text, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
         long recipientKeyId = org.nemogram.messenger.pgp.PgpConfig.getDialogKeyId(dialogId);
         if (recipientKeyId == 0) {
-            processSendingText(text, notify, scheduleDate, scheduleRepeatPeriod, payStars);
+            if (parentFragment != null) {
+                BulletinFactory.of(parentFragment).createErrorBulletin(LocaleController.getString(R.string.PgpRecipientKeyMissing)).show();
+            }
             return;
         }
         CharSequence trimmed = AndroidUtilities.getTrimmedString(text);

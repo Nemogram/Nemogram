@@ -292,6 +292,7 @@
     <string name="PgpRecipientKeyHint">e.g. 0x1A2B3C4D or a full 40-character fingerprint</string>
     <string name="PgpRecipientKeyChecking">Checking key…</string>
     <string name="PgpRecipientKeySaved">Recipient key saved</string>
+    <string name="PgpRecipientKeyMissing">Recipient key is not set for this chat</string>
     <string name="PgpDecrypting">Decrypting…</string>
     <string name="PgpDecryptFailed">Could not decrypt message</string>
     <string name="PgpEncryptedMessage">Encrypted with OpenPGP</string>
