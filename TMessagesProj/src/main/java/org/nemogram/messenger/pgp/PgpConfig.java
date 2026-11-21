@@ -8,6 +8,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.UserConfig;
 
 import java.lang.reflect.Type;
 import java.util.HashMap;
@@ -20,13 +21,11 @@ public class PgpConfig {
     private static final String PREFS_NAME = "nemo_pgp";
     private static final Object sync = new Object();
     public static String providerPackage;
-    public static long myKeyId;
-    public static String myUserId;
     private static SharedPreferences preferences;
     private static Gson gson;
     private static boolean loaded;
-    private static Map<Long, Long> dialogKeys = new HashMap<>();
-    private static Set<Long> encryptedDialogs = new HashSet<>();
+    private static Map<String, Long> dialogKeys = new HashMap<>();
+    private static Set<String> encryptedDialogs = new HashSet<>();
 
     private static void ensureLoaded() {
         synchronized (sync) {
@@ -37,38 +36,40 @@ public class PgpConfig {
             gson = new GsonBuilder().create();
 
             providerPackage = preferences.getString("providerPackage", null);
-            myKeyId = preferences.getLong("myKeyId", 0);
-            myUserId = preferences.getString("myUserId", null);
 
-            dialogKeys = readLongLongMap(preferences.getString("dialogKeys", null));
-            encryptedDialogs = readLongSet(preferences.getString("encryptedDialogs", null));
+            dialogKeys = readStringLongMap(preferences.getString("dialogKeys", null));
+            encryptedDialogs = readStringSet(preferences.getString("encryptedDialogs", null));
 
             loaded = true;
         }
     }
 
-    private static Map<Long, Long> readLongLongMap(String json) {
+    private static String dialogKey(int account, long dialogId) {
+        return account + ":" + dialogId;
+    }
+
+    private static Map<String, Long> readStringLongMap(String json) {
         if (json == null) {
             return new HashMap<>();
         }
         try {
-            Type type = new TypeToken<HashMap<Long, Long>>() {
+            Type type = new TypeToken<HashMap<String, Long>>() {
             }.getType();
-            Map<Long, Long> map = gson.fromJson(json, type);
+            Map<String, Long> map = gson.fromJson(json, type);
             return map != null ? map : new HashMap<>();
         } catch (Exception e) {
             return new HashMap<>();
         }
     }
 
-    private static Set<Long> readLongSet(String json) {
+    private static Set<String> readStringSet(String json) {
         if (json == null) {
             return new HashSet<>();
         }
         try {
-            Type type = new TypeToken<HashSet<Long>>() {
+            Type type = new TypeToken<HashSet<String>>() {
             }.getType();
-            Set<Long> set = gson.fromJson(json, type);
+            Set<String> set = gson.fromJson(json, type);
             return set != null ? set : new HashSet<>();
         } catch (Exception e) {
             return new HashSet<>();
@@ -87,59 +88,71 @@ public class PgpConfig {
 
     public static void setProviderPackage(String packageName) {
         ensureLoaded();
+        if (packageName != null && packageName.equals(providerPackage)) {
+            return;
+        }
         providerPackage = packageName;
         preferences.edit().putString("providerPackage", packageName).apply();
-        // switching providers nukes the previously selected key
-        setMyKey(0, null);
+        // switching providers nukes the previously selected keys
+        clearMyKeys();
     }
 
-    public static long getMyKeyId() {
+    public static long getMyKeyId(int account) {
         ensureLoaded();
-        return myKeyId;
+        return preferences.getLong("myKeyId" + account, 0);
     }
 
-    public static String getMyUserId() {
+    public static String getMyUserId(int account) {
         ensureLoaded();
-        return myUserId;
+        return preferences.getString("myUserId" + account, null);
     }
 
-    public static void setMyKey(long keyId, String userId) {
+    public static void setMyKey(int account, long keyId, String userId) {
         ensureLoaded();
-        myKeyId = keyId;
-        myUserId = userId;
         preferences.edit()
-                .putLong("myKeyId", keyId)
-                .putString("myUserId", userId)
+                .putLong("myKeyId" + account, keyId)
+                .putString("myUserId" + account, userId)
                 .apply();
     }
 
-    public static boolean isDialogEncrypted(long dialogId) {
-        ensureLoaded();
-        return encryptedDialogs.contains(dialogId);
+    private static void clearMyKeys() {
+        SharedPreferences.Editor editor = preferences.edit();
+        for (int account = 0; account < UserConfig.MAX_ACCOUNT_COUNT; account++) {
+            editor.remove("myKeyId" + account);
+            editor.remove("myUserId" + account);
+        }
+        editor.apply();
     }
 
-    public static void setDialogEncrypted(long dialogId, boolean encrypted) {
+    public static boolean isDialogEncrypted(int account, long dialogId) {
         ensureLoaded();
+        return encryptedDialogs.contains(dialogKey(account, dialogId));
+    }
+
+    public static void setDialogEncrypted(int account, long dialogId, boolean encrypted) {
+        ensureLoaded();
+        String key = dialogKey(account, dialogId);
         if (encrypted) {
-            encryptedDialogs.add(dialogId);
+            encryptedDialogs.add(key);
         } else {
-            encryptedDialogs.remove(dialogId);
+            encryptedDialogs.remove(key);
         }
         preferences.edit().putString("encryptedDialogs", gson.toJson(encryptedDialogs)).apply();
     }
 
-    public static long getDialogKeyId(long dialogId) {
+    public static long getDialogKeyId(int account, long dialogId) {
         ensureLoaded();
-        Long keyId = dialogKeys.get(dialogId);
+        Long keyId = dialogKeys.get(dialogKey(account, dialogId));
         return keyId != null ? keyId : 0;
     }
 
-    public static void setDialogKeyId(long dialogId, long keyId) {
+    public static void setDialogKeyId(int account, long dialogId, long keyId) {
         ensureLoaded();
+        String key = dialogKey(account, dialogId);
         if (keyId == 0) {
-            dialogKeys.remove(dialogId);
+            dialogKeys.remove(key);
         } else {
-            dialogKeys.put(dialogId, keyId);
+            dialogKeys.put(key, keyId);
         }
         preferences.edit().putString("dialogKeys", gson.toJson(dialogKeys)).apply();
     }
@@ -147,8 +160,6 @@ public class PgpConfig {
     public static void resetAll() {
         ensureLoaded();
         providerPackage = null;
-        myKeyId = 0;
-        myUserId = null;
         dialogKeys = new HashMap<>();
         encryptedDialogs = new HashSet<>();
         preferences.edit().clear().apply();

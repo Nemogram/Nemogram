@@ -32,6 +32,7 @@ public class PgpChatKeyDialog {
         }
 
         var context = fragment.getParentActivity();
+        final int account = fragment.getCurrentAccount();
         var resourcesProvider = fragment.getResourceProvider();
         var builder = new AlertDialog.Builder(context, resourcesProvider);
         builder.setTitle(LocaleController.getString(R.string.PgpChatEncryption));
@@ -50,7 +51,7 @@ public class PgpChatKeyDialog {
         editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
         editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
         editText.setCursorColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
-        long existingKeyId = PgpConfig.getDialogKeyId(dialogId);
+        long existingKeyId = PgpConfig.getDialogKeyId(account, dialogId);
         editText.setText(existingKeyId != 0 ? PgpUtils.formatKeyId(existingKeyId) : "");
         editText.setHintText(LocaleController.getString(R.string.PgpRecipientKey));
         editText.setHintColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
@@ -76,8 +77,8 @@ public class PgpChatKeyDialog {
         builder.setPositiveButton(LocaleController.getString(R.string.Save), null);
         if (existingKeyId != 0) {
             builder.setNeutralButton(LocaleController.getString(R.string.Disable), (dialog, which) -> {
-                PgpConfig.setDialogKeyId(dialogId, 0);
-                PgpConfig.setDialogEncrypted(dialogId, false);
+                PgpConfig.setDialogKeyId(account, dialogId, 0);
+                PgpConfig.setDialogEncrypted(account, dialogId, false);
             });
         }
 
@@ -91,8 +92,8 @@ public class PgpChatKeyDialog {
         button.setOnClickListener(v -> {
             CharSequence raw = editText.getText();
             if (TextUtils.isEmpty(raw)) {
-                PgpConfig.setDialogKeyId(dialogId, 0);
-                PgpConfig.setDialogEncrypted(dialogId, false);
+                PgpConfig.setDialogKeyId(account, dialogId, 0);
+                PgpConfig.setDialogEncrypted(account, dialogId, false);
                 dialog.dismiss();
                 return;
             }
@@ -108,8 +109,8 @@ public class PgpChatKeyDialog {
                 @Override
                 public void onSuccess(Boolean result) {
                     AndroidUtilities.runOnUIThread(() -> {
-                        PgpConfig.setDialogKeyId(dialogId, keyId);
-                        PgpConfig.setDialogEncrypted(dialogId, true);
+                        PgpConfig.setDialogKeyId(account, dialogId, keyId);
+                        PgpConfig.setDialogEncrypted(account, dialogId, true);
                         BulletinFactory.of(fragment).createSuccessBulletin(LocaleController.getString(R.string.PgpRecipientKeySaved)).show();
                         dialog.dismiss();
                     });

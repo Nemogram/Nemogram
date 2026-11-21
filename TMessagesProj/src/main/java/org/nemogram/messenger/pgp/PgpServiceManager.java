@@ -135,7 +135,7 @@ public class PgpServiceManager {
         return openPgpApi;
     }
 
-    public void encrypt(long[] recipientKeyIds, String plainText, PgpResultCallback<String> callback) {
+    public void encrypt(int account, long[] recipientKeyIds, String plainText, PgpResultCallback<String> callback) {
         bindIfNeeded(() -> {
             if (serviceConnection.getService() == null) {
                 callback.onError("OpenPGP provider is not available");
@@ -147,7 +147,7 @@ public class PgpServiceManager {
                     keyIds.add(id);
                 }
             }
-            long myKeyId = PgpConfig.getMyKeyId();
+            long myKeyId = PgpConfig.getMyKeyId(account);
             if (myKeyId != 0 && !keyIds.contains(myKeyId)) {
                 keyIds.add(myKeyId);
             }
@@ -287,7 +287,7 @@ public class PgpServiceManager {
         return true;
     }
 
-    public void pickMyKey(PgpResultCallback<Long> callback) {
+    public void pickMyKey(int account, PgpResultCallback<Long> callback) {
         bindIfNeeded(() -> {
             if (serviceConnection.getService() == null) {
                 callback.onError("OpenPGP provider is not available");
@@ -295,22 +295,22 @@ public class PgpServiceManager {
             }
             Intent data = new Intent();
             data.setAction(OpenPgpApi.ACTION_GET_SIGN_KEY_ID);
-            requestGetSignKeyId(data, callback);
+            requestGetSignKeyId(account, data, callback);
         });
     }
 
-    private void requestGetSignKeyId(Intent data, PgpResultCallback<Long> callback) {
-        OpenPgpApi.IOpenPgpCallback apiCallback = result -> handleGetSignKeyIdResult(result, callback);
+    private void requestGetSignKeyId(int account, Intent data, PgpResultCallback<Long> callback) {
+        OpenPgpApi.IOpenPgpCallback apiCallback = result -> handleGetSignKeyIdResult(account, result, callback);
         api().executeApiAsync(data, null, null, apiCallback);
     }
 
-    private void handleGetSignKeyIdResult(Intent result, PgpResultCallback<Long> callback) {
+    private void handleGetSignKeyIdResult(int account, Intent result, PgpResultCallback<Long> callback) {
         int resultCode = result.getIntExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_ERROR);
         if (resultCode == OpenPgpApi.RESULT_CODE_SUCCESS) {
             long keyId = result.getLongExtra(OpenPgpApi.EXTRA_SIGN_KEY_ID, 0);
             callback.onSuccess(keyId);
             if (keyId != 0) {
-                PgpConfig.setMyKey(keyId, null);
+                PgpConfig.setMyKey(account, keyId, null);
             }
         } else if (resultCode == OpenPgpApi.RESULT_CODE_USER_INTERACTION_REQUIRED) {
             PendingIntent pi = result.getParcelableExtra(OpenPgpApi.RESULT_INTENT);
@@ -319,7 +319,7 @@ public class PgpServiceManager {
                     callback.onError("Cancelled");
                     return;
                 }
-                requestGetSignKeyId(resumedData, callback);
+                requestGetSignKeyId(account, resumedData, callback);
             };
             callback.userInteractionRequired(pi);
         } else {

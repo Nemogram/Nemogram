@@ -6917,7 +6917,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
         long pgpHintDialogId = parentFragment != null ? parentFragment.getDialogId() : 0;
         if (pgpHintDialogId != 0 && editingMessageObject == null && !isEditingBusinessLink()
-                && org.nemogram.messenger.pgp.PgpConfig.isDialogEncrypted(pgpHintDialogId)) {
+                && org.nemogram.messenger.pgp.PgpConfig.isDialogEncrypted(currentAccount, pgpHintDialogId)) {
             SpannableStringBuilder pgpHint = new SpannableStringBuilder(" d " + getString(R.string.PgpTypeMessageHint));
             pgpHint.setSpan(new ColoredImageSpan(R.drawable.msg_mini_lock3), 1, 2, 0);
             messageEditText.setHintText(pgpHint, animated);
@@ -7881,8 +7881,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             return false;
         }
         long pgpDialogId = parentFragment != null ? parentFragment.getDialogId() : 0;
-        if (pgpDialogId != 0 && text != null && text.length() != 0 && org.nemogram.messenger.pgp.PgpConfig.isDialogEncrypted(pgpDialogId)) {
-            if (org.nemogram.messenger.pgp.PgpConfig.getDialogKeyId(pgpDialogId) == 0) {
+        if (pgpDialogId != 0 && text != null && text.length() != 0 && org.nemogram.messenger.pgp.PgpConfig.isDialogEncrypted(currentAccount, pgpDialogId)) {
+            if (org.nemogram.messenger.pgp.PgpConfig.getDialogKeyId(currentAccount, pgpDialogId) == 0) {
                 BulletinFactory.of(parentFragment).createErrorBulletin(LocaleController.getString(R.string.PgpRecipientKeyMissing)).show();
                 return false;
             }
@@ -8014,7 +8014,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void processSendingEncryptedText(long dialogId, CharSequence text, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
-        long recipientKeyId = org.nemogram.messenger.pgp.PgpConfig.getDialogKeyId(dialogId);
+        long recipientKeyId = org.nemogram.messenger.pgp.PgpConfig.getDialogKeyId(currentAccount, dialogId);
         if (recipientKeyId == 0) {
             if (parentFragment != null) {
                 BulletinFactory.of(parentFragment).createErrorBulletin(LocaleController.getString(R.string.PgpRecipientKeyMissing)).show();
@@ -8029,7 +8029,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             delegate.prepareMessageSending();
         }
         final String plainText = trimmed.toString();
-        org.nemogram.messenger.pgp.PgpServiceManager.getInstance().encrypt(new long[]{recipientKeyId}, plainText,
+        org.nemogram.messenger.pgp.PgpServiceManager.getInstance().encrypt(currentAccount, new long[]{recipientKeyId}, plainText,
                 new org.nemogram.messenger.pgp.PgpServiceManager.PgpResultCallback<String>() {
                     @Override
                     public void onSuccess(String armoredCipherText) {

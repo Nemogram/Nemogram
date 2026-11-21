@@ -68,11 +68,11 @@ public class PgpSettingsActivity extends BaseNemoSettingsActivity {
     }
 
     private String myKeyLabel() {
-        if (!PgpConfig.isProviderConfigured() || PgpConfig.getMyKeyId() == 0) {
+        if (!PgpConfig.isProviderConfigured() || PgpConfig.getMyKeyId(currentAccount) == 0) {
             return LocaleController.getString(R.string.PgpMyKeyNotSelected);
         }
-        String userId = PgpConfig.getMyUserId();
-        return userId != null ? userId : Long.toHexString(PgpConfig.getMyKeyId());
+        String userId = PgpConfig.getMyUserId(currentAccount);
+        return userId != null ? userId : Long.toHexString(PgpConfig.getMyKeyId(currentAccount));
     }
 
     private String appLabel(String pkg) {
@@ -150,7 +150,7 @@ public class PgpSettingsActivity extends BaseNemoSettingsActivity {
             BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.PgpSelectProviderFirst)).show();
             return;
         }
-        PgpServiceManager.getInstance().pickMyKey(new PgpServiceManager.PgpResultCallback<Long>() {
+        PgpServiceManager.getInstance().pickMyKey(currentAccount, new PgpServiceManager.PgpResultCallback<Long>() {
             @Override
             public void onSuccess(Long keyId) {
                 AndroidUtilitiesRunOnUI(() -> {
