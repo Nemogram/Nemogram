@@ -910,7 +910,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     protected int getOffsetFromImage(boolean colourful) {
-        if (Md3SectionsHelper.isEnabled()) return 60;
+        if (Md3SectionsHelper.isEnabled()) return colourful ? 72 : 60;
         if (compactLayout) {
             return colourful ? 52 : 58;
         }

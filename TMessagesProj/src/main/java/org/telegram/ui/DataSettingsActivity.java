@@ -695,8 +695,6 @@ public class DataSettingsActivity extends BaseFragment {
                         final String value = dir == null || dir.contains("/storage/emulated/") ? LocaleController.getString(R.string.InternalStorage) : LocaleController.getString(R.string.SdCard);
                         textCell.setTextAndValueAndColorfulIcon(LocaleController.getString(R.string.StoragePath), value, true, R.drawable.msg_filled_sdcard, 0xFFF09F1B, 0xFFE18A11, false);
                     }
-                    // the same text inset as the colorful rows of the main settings screen, which have no dividers
-                    textCell.setOffsetFromImage(64);
                     break;
                 }
                 case 1: {
