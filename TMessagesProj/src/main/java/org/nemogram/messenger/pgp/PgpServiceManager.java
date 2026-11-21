@@ -18,6 +18,7 @@ import org.telegram.messenger.FileLog;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -260,6 +261,17 @@ public class PgpServiceManager {
         api.executeApiAsync(data, is, os, apiCallback);
     }
 
+    private static String decodeText(byte[] bytes, String charsetName) {
+        Charset charset = StandardCharsets.UTF_8;
+        if (charsetName != null) {
+            try {
+                charset = Charset.forName(charsetName);
+            } catch (Exception ignored) {
+            }
+        }
+        return new String(bytes, charset);
+    }
+
     private void handleDecryptResult(Intent result, ByteArrayOutputStream os, byte[] originalInputBytes, PgpResultCallback<PgpDecryptResult> callback) {
         int resultCode = result.getIntExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_ERROR);
         switch (resultCode) {
@@ -280,7 +292,7 @@ public class PgpServiceManager {
                         callback.onError("Invalid OpenPGP signature");
                         return;
                 }
-                String text = new String(os.toByteArray(), StandardCharsets.UTF_8);
+                String text = decodeText(os.toByteArray(), result.getStringExtra(OpenPgpApi.RESULT_CHARSET));
                 callback.onSuccess(new PgpDecryptResult(
                         text,
                         decryptionStatus,
