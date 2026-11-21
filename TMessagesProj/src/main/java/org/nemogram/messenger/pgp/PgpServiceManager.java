@@ -193,7 +193,7 @@ public class PgpServiceManager {
         int resultCode = result.getIntExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_ERROR);
         switch (resultCode) {
             case OpenPgpApi.RESULT_CODE_SUCCESS: {
-                callback.onSuccess(os.toString(StandardCharsets.UTF_8));
+                callback.onSuccess(new String(os.toByteArray(), StandardCharsets.UTF_8));
                 break;
             }
             case OpenPgpApi.RESULT_CODE_USER_INTERACTION_REQUIRED: {
