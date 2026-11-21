@@ -39,8 +39,57 @@ public class PgpConfig {
 
             dialogKeys = readStringLongMap(preferences.getString("dialogKeys", null));
             encryptedDialogs = readStringSet(preferences.getString("encryptedDialogs", null));
+            migrateLegacyChatKeys();
 
             loaded = true;
+        }
+    }
+
+    private static void migrateLegacyChatKeys() {
+        boolean changed = false;
+        if (preferences.contains("myKeyId")) {
+            int account = UserConfig.selectedAccount;
+            if (!preferences.contains("myKeyId" + account)) {
+                preferences.edit()
+                        .putLong("myKeyId" + account, preferences.getLong("myKeyId", 0))
+                        .putString("myUserId" + account, preferences.getString("myUserId", null))
+                        .apply();
+                changed = true;
+            }
+            preferences.edit().remove("myKeyId").remove("myUserId").apply();
+        }
+        Map<String, Long> migratedKeys = new HashMap<>();
+        for (Map.Entry<String, Long> entry : dialogKeys.entrySet()) {
+            String key = entry.getKey();
+            if (key.indexOf(':') < 0) {
+                try {
+                    key = dialogKey(UserConfig.selectedAccount, Long.parseLong(key));
+                    changed = true;
+                } catch (NumberFormatException ignored) {
+                    continue;
+                }
+            }
+            migratedKeys.put(key, entry.getValue());
+        }
+        Set<String> migratedDialogs = new HashSet<>();
+        for (String key : encryptedDialogs) {
+            if (key.indexOf(':') < 0) {
+                try {
+                    key = dialogKey(UserConfig.selectedAccount, Long.parseLong(key));
+                    changed = true;
+                } catch (NumberFormatException ignored) {
+                    continue;
+                }
+            }
+            migratedDialogs.add(key);
+        }
+        if (changed) {
+            dialogKeys = migratedKeys;
+            encryptedDialogs = migratedDialogs;
+            preferences.edit()
+                    .putString("dialogKeys", gson.toJson(dialogKeys))
+                    .putString("encryptedDialogs", gson.toJson(encryptedDialogs))
+                    .apply();
         }
     }
 
