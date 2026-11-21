@@ -2,7 +2,6 @@ package org.nemogram.messenger.pgp;
 
 import android.app.Activity;
 import android.app.PendingIntent;
-import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
@@ -28,10 +27,12 @@ public class PgpServiceManager {
     public static final int REQUEST_CODE_USER_INTERACTION = 71583;
     private static volatile PgpServiceManager instance;
     private final List<Runnable> onBoundQueue = new ArrayList<>();
-    private OpenPgpServiceConnection serviceConnection;
+    private volatile OpenPgpServiceConnection serviceConnection;
     private String boundPackage;
     private PendingResume pendingResume;
     private OpenPgpApi openPgpApi;
+    private boolean everBound;
+    private volatile boolean serviceUnavailable;
 
     public static PgpServiceManager getInstance() {
         if (instance == null) {
@@ -84,60 +85,123 @@ public class PgpServiceManager {
         }
     }
 
-    private synchronized void bindIfNeeded(Runnable onBound) {
+    private void bindIfNeeded(Runnable onBound) {
         String provider = PgpConfig.getProviderPackage();
         if (provider == null) {
-            return;
-        }
-        if (serviceConnection != null && provider.equals(boundPackage) && serviceConnection.isBound()) {
             onBound.run();
             return;
         }
-        if (serviceConnection != null && !provider.equals(boundPackage)) {
-            serviceConnection.unbindFromService();
-            serviceConnection = null;
-            openPgpApi = null;
-        }
-        boundPackage = provider;
-        onBoundQueue.add(onBound);
-        if (serviceConnection == null) {
-            openPgpApi = null;
-            Context context = ApplicationLoader.applicationContext;
-            serviceConnection = new OpenPgpServiceConnection(context, provider, new OpenPgpServiceConnection.OnBound() {
-                @Override
-                public void onBound(IOpenPgpService2 service) {
-                    List<Runnable> queue;
-                    synchronized (PgpServiceManager.this) {
-                        queue = new ArrayList<>(onBoundQueue);
-                        onBoundQueue.clear();
-                    }
-                    for (Runnable r : queue) {
-                        r.run();
-                    }
+        synchronized (this) {
+            if (serviceConnection != null && provider.equals(boundPackage)) {
+                if (serviceConnection.isBound()) {
+                    // run outside the lock
+                } else if (!everBound) {
+                    // the provider is still binding
+                    onBoundQueue.add(onBound);
+                    return;
+                } else {
+                    // the provider was connected and died, reconnect
+                    unbindSafely();
+                    serviceConnection = null;
+                    openPgpApi = null;
+                    everBound = false;
                 }
+            } else if (serviceConnection != null) {
+                unbindSafely();
+                serviceConnection = null;
+                openPgpApi = null;
+                everBound = false;
+            }
+            if (serviceConnection == null) {
+                boundPackage = provider;
+                onBoundQueue.add(onBound);
+                serviceUnavailable = false;
+                final String bindingPackage = provider;
+                serviceConnection = new OpenPgpServiceConnection(ApplicationLoader.applicationContext, provider, new OpenPgpServiceConnection.OnBound() {
+                    @Override
+                    public void onBound(IOpenPgpService2 service) {
+                        List<Runnable> queue;
+                        synchronized (PgpServiceManager.this) {
+                            if (!bindingPackage.equals(boundPackage)) {
+                                return;
+                            }
+                            everBound = true;
+                            serviceUnavailable = false;
+                            queue = new ArrayList<>(onBoundQueue);
+                            onBoundQueue.clear();
+                        }
+                        for (Runnable r : queue) {
+                            r.run();
+                        }
+                    }
 
-                @Override
-                public void onError(Exception e) {
-                    FileLog.e("PGP: failed to bind to " + boundPackage, e);
-                    synchronized (PgpServiceManager.this) {
-                        onBoundQueue.clear();
+                    @Override
+                    public void onError(Exception e) {
+                        handleBindError(bindingPackage, e);
                     }
-                }
-            });
-            serviceConnection.bindToService();
+                });
+                serviceConnection.bindToService();
+                return;
+            }
         }
+        onBound.run();
+    }
+
+    private void handleBindError(String provider, Exception e) {
+        FileLog.e("PGP: failed to bind to " + provider, e);
+        List<Runnable> queue;
+        synchronized (this) {
+            if (!provider.equals(boundPackage)) {
+                return;
+            }
+            queue = new ArrayList<>(onBoundQueue);
+            onBoundQueue.clear();
+            unbindSafely();
+            serviceConnection = null;
+            boundPackage = null;
+            openPgpApi = null;
+            everBound = false;
+            serviceUnavailable = true;
+        }
+        for (Runnable r : queue) {
+            r.run();
+        }
+        synchronized (this) {
+            serviceUnavailable = false;
+        }
+    }
+
+    private void unbindSafely() {
+        OpenPgpServiceConnection connection = serviceConnection;
+        if (connection == null) {
+            return;
+        }
+        try {
+            connection.unbindFromService();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    private boolean isServiceReady() {
+        OpenPgpServiceConnection connection = serviceConnection;
+        return !serviceUnavailable && PgpConfig.isProviderConfigured() && connection != null && connection.getService() != null;
     }
 
     private synchronized OpenPgpApi api() {
         if (openPgpApi == null) {
-            openPgpApi = new OpenPgpApi(ApplicationLoader.applicationContext, serviceConnection.getService());
+            OpenPgpServiceConnection connection = serviceConnection;
+            if (connection == null || connection.getService() == null) {
+                return null;
+            }
+            openPgpApi = new OpenPgpApi(ApplicationLoader.applicationContext, connection.getService());
         }
         return openPgpApi;
     }
 
     public void encrypt(int account, long[] recipientKeyIds, String plainText, PgpResultCallback<String> callback) {
         bindIfNeeded(() -> {
-            if (serviceConnection.getService() == null) {
+            if (!isServiceReady()) {
                 callback.onError("OpenPGP provider is not available");
                 return;
             }
@@ -174,7 +238,7 @@ public class PgpServiceManager {
 
     public void decrypt(String armoredCipherText, PgpResultCallback<PgpDecryptResult> callback) {
         bindIfNeeded(() -> {
-            if (serviceConnection.getService() == null) {
+            if (!isServiceReady()) {
                 callback.onError("OpenPGP provider is not available");
                 return;
             }
@@ -188,7 +252,12 @@ public class PgpServiceManager {
         ByteArrayInputStream is = new ByteArrayInputStream(inputBytes);
         ByteArrayOutputStream os = new ByteArrayOutputStream();
         OpenPgpApi.IOpenPgpCallback apiCallback = result -> handleDecryptResult(result, os, inputBytes, callback);
-        api().executeApiAsync(data, is, os, apiCallback);
+        OpenPgpApi api = api();
+        if (api == null) {
+            callback.onError("OpenPGP provider is not available");
+            return;
+        }
+        api.executeApiAsync(data, is, os, apiCallback);
     }
 
     private void handleDecryptResult(Intent result, ByteArrayOutputStream os, byte[] originalInputBytes, PgpResultCallback<PgpDecryptResult> callback) {
@@ -246,7 +315,12 @@ public class PgpServiceManager {
         ByteArrayInputStream is = new ByteArrayInputStream(inputBytes);
         ByteArrayOutputStream os = new ByteArrayOutputStream();
         OpenPgpApi.IOpenPgpCallback apiCallback = result -> handleTextResult(result, os, inputBytes, callback);
-        api().executeApiAsync(data, is, os, apiCallback);
+        OpenPgpApi api = api();
+        if (api == null) {
+            callback.onError("OpenPGP provider is not available");
+            return;
+        }
+        api.executeApiAsync(data, is, os, apiCallback);
     }
 
     private void handleTextResult(Intent result, ByteArrayOutputStream os, byte[] originalInputBytes, PgpResultCallback<String> callback) {
@@ -289,7 +363,7 @@ public class PgpServiceManager {
 
     public void pickMyKey(int account, PgpResultCallback<Long> callback) {
         bindIfNeeded(() -> {
-            if (serviceConnection.getService() == null) {
+            if (!isServiceReady()) {
                 callback.onError("OpenPGP provider is not available");
                 return;
             }
@@ -301,7 +375,12 @@ public class PgpServiceManager {
 
     private void requestGetSignKeyId(int account, Intent data, PgpResultCallback<Long> callback) {
         OpenPgpApi.IOpenPgpCallback apiCallback = result -> handleGetSignKeyIdResult(account, result, callback);
-        api().executeApiAsync(data, null, null, apiCallback);
+        OpenPgpApi api = api();
+        if (api == null) {
+            callback.onError("OpenPGP provider is not available");
+            return;
+        }
+        api.executeApiAsync(data, null, null, apiCallback);
     }
 
     private void handleGetSignKeyIdResult(int account, Intent result, PgpResultCallback<Long> callback) {
@@ -330,7 +409,7 @@ public class PgpServiceManager {
 
     public void ensureKeyAvailable(long keyId, PgpResultCallback<Boolean> callback) {
         bindIfNeeded(() -> {
-            if (serviceConnection.getService() == null) {
+            if (!isServiceReady()) {
                 callback.onError("OpenPGP provider is not available");
                 return;
             }
@@ -343,7 +422,12 @@ public class PgpServiceManager {
 
     private void requestGetKey(Intent data, PgpResultCallback<Boolean> callback) {
         OpenPgpApi.IOpenPgpCallback apiCallback = result -> handleGetKeyResult(result, callback);
-        api().executeApiAsync(data, null, null, apiCallback);
+        OpenPgpApi api = api();
+        if (api == null) {
+            callback.onError("OpenPGP provider is not available");
+            return;
+        }
+        api.executeApiAsync(data, null, null, apiCallback);
     }
 
     private void handleGetKeyResult(Intent result, PgpResultCallback<Boolean> callback) {
@@ -366,15 +450,30 @@ public class PgpServiceManager {
         }
     }
 
-    public synchronized void resetConnection() {
-        if (serviceConnection != null) {
-            serviceConnection.unbindFromService();
-            serviceConnection = null;
+    public void resetConnection() {
+        List<Runnable> queue;
+        PendingResume resume;
+        synchronized (this) {
+            resume = pendingResume;
+            pendingResume = null;
+            queue = new ArrayList<>(onBoundQueue);
+            onBoundQueue.clear();
+            serviceUnavailable = true;
         }
-        boundPackage = null;
-        openPgpApi = null;
-        pendingResume = null;
-        onBoundQueue.clear();
+        if (resume != null) {
+            resume.onResumed(Activity.RESULT_CANCELED, null);
+        }
+        for (Runnable r : queue) {
+            r.run();
+        }
+        unbindSafely();
+        synchronized (this) {
+            serviceConnection = null;
+            boundPackage = null;
+            openPgpApi = null;
+            everBound = false;
+            serviceUnavailable = false;
+        }
     }
 
     public interface PgpResultCallback<T> {
