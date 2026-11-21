@@ -34652,6 +34652,9 @@ public class ChatActivity extends BaseFragment implements
         if (messageObject == null || getParentActivity() == null) {
             return;
         }
+        if (messageObject.messageOwner != null && org.nemogram.messenger.pgp.PgpUtils.isArmoredMessage(messageObject.messageOwner.message)) {
+            return;
+        }
         if (selectionReactionsOverlay != null && selectionReactionsOverlay.isVisible()) {
             selectionReactionsOverlay.setHiddenByScroll(true);
         }
