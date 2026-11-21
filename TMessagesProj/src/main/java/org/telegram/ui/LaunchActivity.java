@@ -6132,6 +6132,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (!force && !BuildVars.CHECK_UPDATES) {
             return;
         }
+        if (!force && (!NemoConfig.autoCheckUpdates || NemoConfig.autoCheckUpdatesIntervalHours <= 0)) {
+            return;
+        }
         if (ApplicationLoader.applicationLoaderInstance.isCustomUpdate()) {
             final BetaUpdate prevUpdate = ApplicationLoader.applicationLoaderInstance.getUpdate();
             final boolean first = firstAppUpdateCheck;
@@ -7273,7 +7276,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } else if (SharedConfig.pendingAppUpdate != null && SharedConfig.pendingAppUpdate.can_not_skip) {
             showUpdateActivity(UserConfig.selectedAccount, SharedConfig.pendingAppUpdate, true);
         }
-        if (NemoConfig.autoCheckUpdates) {
+        if (NemoConfig.autoCheckUpdates && NemoConfig.autoCheckUpdatesIntervalHours > 0) {
             checkAppUpdate(false, null);
         }
 

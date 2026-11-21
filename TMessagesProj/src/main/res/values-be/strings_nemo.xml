@@ -244,6 +244,7 @@
     <string name="NemoSettingsSectionSecurity">Бяспека</string>
     <string name="Page1Message2">Nemogram — **неафіцыйная** праграма для абмену паведамленнямі,\nякая выкарыстоўвае API Telegram.</string>
     <string name="AutoCheckUpdatesInterval">Інтэрвал праверкі абнаўленняў</string>
+    <string name="AutoCheckUpdatesNever">Ніколі</string>
     <string name="CreatePasskeyBlameDurov">Telegram не падтрымлівае Passkeys у праграмах іншых вытворцаў. Стварыць і выкарыстоўваць Passkeys можна толькі праз Telegram.</string>
     <string name="OpenOfficialApp">Адкрыць афіцыйную праграму</string>
     <string name="TranscribeProviderLocal">На прыладзе (афлайн)</string>

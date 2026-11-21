@@ -1189,8 +1189,8 @@ public class NemoConfig {
         preferences.edit().putBoolean("spoilerKeywordsInChannels", spoilerKeywordsInChannels).apply();
     }
 
-    public static void toggleAutoCheckUpdates() {
-        autoCheckUpdates = !autoCheckUpdates;
+    public static void setAutoCheckUpdates(boolean value) {
+        autoCheckUpdates = value;
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
         preferences.edit().putBoolean("autoCheckUpdates", autoCheckUpdates).apply();
     }

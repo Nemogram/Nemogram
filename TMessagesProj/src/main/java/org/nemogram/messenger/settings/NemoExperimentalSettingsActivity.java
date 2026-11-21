@@ -51,7 +51,6 @@ public class NemoExperimentalSettingsActivity extends BaseNemoSettingsActivity {
     private final int contentRestrictionRow = rowId++;
 
     private final int checkUpdateRow = rowId++;
-    private final int autoCheckUpdatesRow = rowId++;
     private final int autoCheckUpdatesIntervalRow = rowId++;
 
     private final int exportSettingsRow = rowId++;
@@ -80,8 +79,7 @@ public class NemoExperimentalSettingsActivity extends BaseNemoSettingsActivity {
         if (getParentActivity() instanceof LaunchActivity) {
             items.add(UItem.asHeader(LocaleController.getString(R.string.NemoSettingsSectionUpdates)));
             items.add(TextDetailSettingsCellFactory.of(checkUpdateRow, LocaleController.getString(R.string.CheckUpdate), UpdateHelper.formatDateUpdate(SharedConfig.lastUpdateCheckTime)).slug("checkUpdate"));
-            items.add(UItem.asCheck(autoCheckUpdatesRow, LocaleController.getString(R.string.AutoCheckUpdates)).slug("autoCheckUpdates").setChecked(NemoConfig.autoCheckUpdates));
-            items.add(TextSettingsCellFactory.of(autoCheckUpdatesIntervalRow, LocaleController.getString(R.string.AutoCheckUpdatesInterval), formatAutoCheckInterval(NemoConfig.autoCheckUpdatesIntervalHours)).slug("autoCheckUpdatesInterval"));
+            items.add(TextSettingsCellFactory.of(autoCheckUpdatesIntervalRow, LocaleController.getString(R.string.AutoCheckUpdatesInterval), formatAutoCheckInterval(getAutoCheckIntervalHours())).slug("autoCheckUpdatesInterval"));
             items.add(UItem.asShadow(null));
         }
 
@@ -208,20 +206,17 @@ public class NemoExperimentalSettingsActivity extends BaseNemoSettingsActivity {
             if (view instanceof TextCheckCell) {
                 ((TextCheckCell) view).setChecked(NemoConfig.localCustomEmoji);
             }
-        } else if (id == autoCheckUpdatesRow) {
-            NemoConfig.toggleAutoCheckUpdates();
-            if (view instanceof TextCheckCell) {
-                ((TextCheckCell) view).setChecked(NemoConfig.autoCheckUpdates);
-            }
         } else if (id == autoCheckUpdatesIntervalRow) {
             ArrayList<String> arrayList = new ArrayList<>();
             ArrayList<Integer> intervals = new ArrayList<>();
-            for (int hours : new int[]{1, 3, 6, 12, 24}) {
+            for (int hours : new int[]{1, 3, 6, 12, 24, 0}) {
                 arrayList.add(formatAutoCheckInterval(hours));
                 intervals.add(hours);
             }
-            PopupHelper.show(arrayList, LocaleController.getString(R.string.AutoCheckUpdatesInterval), intervals.indexOf(NemoConfig.autoCheckUpdatesIntervalHours), getParentActivity(), view, i -> {
-                NemoConfig.setAutoCheckUpdatesIntervalHours(intervals.get(i));
+            PopupHelper.show(arrayList, LocaleController.getString(R.string.AutoCheckUpdatesInterval), intervals.indexOf(getAutoCheckIntervalHours()), getParentActivity(), view, i -> {
+                int hours = intervals.get(i);
+                NemoConfig.setAutoCheckUpdates(hours > 0);
+                NemoConfig.setAutoCheckUpdatesIntervalHours(hours);
                 item.textValue = arrayList.get(i);
                 listView.adapter.notifyItemChanged(position, PARTIAL);
             }, resourcesProvider);
@@ -349,9 +344,16 @@ public class NemoExperimentalSettingsActivity extends BaseNemoSettingsActivity {
         });
     }
 
+    private int getAutoCheckIntervalHours() {
+        return NemoConfig.autoCheckUpdates ? NemoConfig.autoCheckUpdatesIntervalHours : 0;
+    }
+
     private String formatAutoCheckInterval(int hours) {
         if (hours == 24) {
             return LocaleController.getString(R.string.MessageScheduledRepeatOptionDaily);
+        }
+        if (hours == 0) {
+            return LocaleController.getString(R.string.AutoCheckUpdatesNever);
         }
         return LocaleController.formatPluralString("Hours", hours);
     }
