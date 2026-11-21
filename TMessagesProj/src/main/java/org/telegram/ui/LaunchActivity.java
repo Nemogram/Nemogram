@@ -6826,6 +6826,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     fragment.onActivityResultFragment(requestCode, resultCode, data);
                 }
             }
+            org.nemogram.messenger.pgp.PgpServiceManager.getInstance().onActivityResult(requestCode, resultCode, data);
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.onActivityResultReceived, requestCode, resultCode, data);
         }
     }

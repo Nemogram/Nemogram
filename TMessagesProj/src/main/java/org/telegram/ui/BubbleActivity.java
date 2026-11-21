@@ -245,6 +245,7 @@ public class BubbleActivity extends BasePermissionsActivity implements INavigati
             BaseFragment fragment = actionBarLayout.getFragmentStack().get(actionBarLayout.getFragmentStack().size() - 1);
             fragment.onActivityResultFragment(requestCode, resultCode, data);
         }
+        org.nemogram.messenger.pgp.PgpServiceManager.getInstance().onActivityResult(requestCode, resultCode, data);
     }
 
     @Override
