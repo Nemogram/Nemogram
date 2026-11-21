@@ -21,7 +21,7 @@ public class PgpMessageDecryptor {
             @Override
             public void onSuccess(PgpServiceManager.PgpDecryptResult result) {
                 AndroidUtilities.runOnUIThread(() -> {
-                    String plainText = result.text;
+                    String plainText = AndroidUtilities.getSafeString(result.text);
                     String warning = signatureWarning(result.signatureStatus);
                     if (warning != null) {
                         plainText = plainText + "\n\n" + warning;
