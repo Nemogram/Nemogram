@@ -95,6 +95,8 @@ public class PgpConfig {
         preferences.edit().putString("providerPackage", packageName).apply();
         // switching providers nukes the previously selected keys
         clearMyKeys();
+        clearChatKeys();
+        PgpServiceManager.getInstance().resetConnection();
     }
 
     public static long getMyKeyId(int account) {
@@ -122,6 +124,15 @@ public class PgpConfig {
             editor.remove("myUserId" + account);
         }
         editor.apply();
+    }
+
+    private static void clearChatKeys() {
+        dialogKeys = new HashMap<>();
+        encryptedDialogs = new HashSet<>();
+        preferences.edit()
+                .remove("dialogKeys")
+                .remove("encryptedDialogs")
+                .apply();
     }
 
     public static boolean isDialogEncrypted(int account, long dialogId) {
