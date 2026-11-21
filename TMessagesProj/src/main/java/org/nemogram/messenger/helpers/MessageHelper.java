@@ -120,7 +120,7 @@ public class MessageHelper extends BaseController {
         return text;
     }
 
-    public static CharSequence createPgpString(MessageObject messageObject) {
+    public static CharSequence createPgpLock() {
         if (spannedStrings[5] == null) {
             spannedStrings[5] = new SpannableStringBuilder("\u200B");
             var span = new ColoredImageSpan(Theme.chat_pgpLockDrawable);
@@ -129,12 +129,7 @@ public class MessageHelper extends BaseController {
             }
             spannedStrings[5].setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        var spannableStringBuilder = new SpannableStringBuilder();
-        spannableStringBuilder
-                .append(spannedStrings[5])
-                .append(' ')
-                .append(LocaleController.getInstance().getFormatterDay().format((long) (messageObject.messageOwner.date) * 1000));
-        return spannableStringBuilder;
+        return new SpannableStringBuilder().append(spannedStrings[5]).append(' ');
     }
 
     public static CharSequence createBlockedString(MessageObject messageObject) {

@@ -15774,6 +15774,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             timeString = formatString(R.string.ScheduledTimeApprox, timeString);
         }
         currentTimeString = new SpannableStringBuilder(timeString);
+        final boolean drawPgpLock = currentMessageObject.isPgpMessage && !messageObject.notime && !TextUtils.isEmpty(timeString);
+        if (drawPgpLock) {
+            currentTimeString.insert(0, MessageHelper.createPgpLock());
+        }
         if (signString != null) {
             if (messageObject.messageOwner.via_business_bot_id != 0) {
                 currentTimeString.append(", ");
@@ -15813,6 +15817,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
+        if (drawPgpLock) {
+            timeTextWidth = timeWidth += Theme.chat_pgpLockDrawable.getIntrinsicWidth();
+        }
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
         }
