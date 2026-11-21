@@ -8067,7 +8067,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             replyToTopMsg = replyingTopMessage;
         }
         SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(
-                armoredCipherText, dialog_id, replyingMessageObject, replyToTopMsg, null, false,
+                armoredCipherText, dialogId, replyingMessageObject, replyToTopMsg, null, false,
                 null, null, null, notify, scheduleDate, scheduleRepeatPeriod, null, false);
         params.quick_reply_shortcut = parentFragment != null ? parentFragment.quickReplyShortcut : null;
         params.quick_reply_shortcut_id = parentFragment != null ? parentFragment.getQuickReplyId() : 0;
