@@ -292,6 +292,9 @@
     <string name="PgpRecipientKeyMissing">Ключ получателя для этого чата не задан</string>
     <string name="PgpDecrypting">Расшифровка…</string>
     <string name="PgpDecryptFailed">Не удалось расшифровать сообщение</string>
+    <string name="PgpMessageNotSigned">Сообщение не подписано</string>
+    <string name="PgpSignatureKeyMissing">Ключ отправителя недоступен, подпись не проверена</string>
+    <string name="PgpSignatureUnconfirmed">Подпись не подтверждена</string>
     <string name="PgpEncryptedMessage">Зашифровано с помощью OpenPGP</string>
     <string name="PgpEncryptFailed">Не удалось зашифровать сообщение: %1$s</string>
     <string name="PgpMenuItem">OpenPGP</string>

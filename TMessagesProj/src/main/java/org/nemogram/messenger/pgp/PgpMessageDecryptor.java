@@ -2,6 +2,7 @@ package org.nemogram.messenger.pgp;
 
 import android.app.PendingIntent;
 
+import org.openintents.openpgp.OpenPgpSignatureResult;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
@@ -16,10 +17,15 @@ public class PgpMessageDecryptor {
             markFailed(messageObject);
             return;
         }
-        PgpServiceManager.getInstance().decrypt(messageObject.pgpArmoredText, new PgpServiceManager.PgpResultCallback<String>() {
+        PgpServiceManager.getInstance().decrypt(messageObject.pgpArmoredText, new PgpServiceManager.PgpResultCallback<PgpServiceManager.PgpDecryptResult>() {
             @Override
-            public void onSuccess(String plainText) {
+            public void onSuccess(PgpServiceManager.PgpDecryptResult result) {
                 AndroidUtilities.runOnUIThread(() -> {
+                    String plainText = result.text;
+                    String warning = signatureWarning(result.signatureStatus);
+                    if (warning != null) {
+                        plainText = plainText + "\n\n" + warning;
+                    }
                     messageObject.pgpDecryptState = MessageObject.PGP_DECRYPT_STATE_DONE;
                     messageObject.pgpDecryptedText = plainText;
                     messageObject.messageText = plainText;
@@ -41,6 +47,20 @@ public class PgpMessageDecryptor {
                 markFailed(messageObject);
             }
         });
+    }
+
+    private static String signatureWarning(int signatureStatus) {
+        switch (signatureStatus) {
+            case OpenPgpSignatureResult.RESULT_VALID_CONFIRMED:
+                return null;
+            case OpenPgpSignatureResult.RESULT_NO_SIGNATURE:
+                return LocaleController.getString(R.string.PgpMessageNotSigned);
+            case OpenPgpSignatureResult.RESULT_KEY_MISSING:
+                return LocaleController.getString(R.string.PgpSignatureKeyMissing);
+            case OpenPgpSignatureResult.RESULT_VALID_UNCONFIRMED:
+            default:
+                return LocaleController.getString(R.string.PgpSignatureUnconfirmed);
+        }
     }
 
     private static void markFailed(MessageObject messageObject) {

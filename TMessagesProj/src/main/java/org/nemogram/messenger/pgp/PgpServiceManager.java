@@ -9,7 +9,9 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 
 import org.openintents.openpgp.IOpenPgpService2;
+import org.openintents.openpgp.OpenPgpDecryptionResult;
 import org.openintents.openpgp.OpenPgpError;
+import org.openintents.openpgp.OpenPgpSignatureResult;
 import org.openintents.openpgp.util.OpenPgpApi;
 import org.openintents.openpgp.util.OpenPgpServiceConnection;
 import org.telegram.messenger.ApplicationLoader;
@@ -170,7 +172,7 @@ public class PgpServiceManager {
         });
     }
 
-    public void decrypt(String armoredCipherText, PgpResultCallback<String> callback) {
+    public void decrypt(String armoredCipherText, PgpResultCallback<PgpDecryptResult> callback) {
         bindIfNeeded(() -> {
             if (serviceConnection.getService() == null) {
                 callback.onError("OpenPGP provider is not available");
@@ -178,8 +180,66 @@ public class PgpServiceManager {
             }
             Intent data = new Intent();
             data.setAction(OpenPgpApi.ACTION_DECRYPT_VERIFY);
-            requestText(data, toBytes(armoredCipherText), callback);
+            requestDecrypt(data, toBytes(armoredCipherText), callback);
         });
+    }
+
+    private void requestDecrypt(Intent data, byte[] inputBytes, PgpResultCallback<PgpDecryptResult> callback) {
+        ByteArrayInputStream is = new ByteArrayInputStream(inputBytes);
+        ByteArrayOutputStream os = new ByteArrayOutputStream();
+        OpenPgpApi.IOpenPgpCallback apiCallback = result -> handleDecryptResult(result, os, inputBytes, callback);
+        api().executeApiAsync(data, is, os, apiCallback);
+    }
+
+    private void handleDecryptResult(Intent result, ByteArrayOutputStream os, byte[] originalInputBytes, PgpResultCallback<PgpDecryptResult> callback) {
+        int resultCode = result.getIntExtra(OpenPgpApi.RESULT_CODE, OpenPgpApi.RESULT_CODE_ERROR);
+        switch (resultCode) {
+            case OpenPgpApi.RESULT_CODE_SUCCESS: {
+                OpenPgpDecryptionResult decryption = result.getParcelableExtra(OpenPgpApi.RESULT_DECRYPTION);
+                int decryptionStatus = decryption != null ? decryption.getResult() : OpenPgpDecryptionResult.RESULT_ENCRYPTED;
+                if (decryptionStatus != OpenPgpDecryptionResult.RESULT_ENCRYPTED) {
+                    callback.onError("Message is not encrypted");
+                    return;
+                }
+                OpenPgpSignatureResult signature = result.getParcelableExtra(OpenPgpApi.RESULT_SIGNATURE);
+                int signatureStatus = signature != null ? signature.getResult() : OpenPgpSignatureResult.RESULT_NO_SIGNATURE;
+                switch (signatureStatus) {
+                    case OpenPgpSignatureResult.RESULT_INVALID_SIGNATURE:
+                    case OpenPgpSignatureResult.RESULT_INVALID_KEY_REVOKED:
+                    case OpenPgpSignatureResult.RESULT_INVALID_KEY_EXPIRED:
+                    case OpenPgpSignatureResult.RESULT_INVALID_INSECURE:
+                        callback.onError("Invalid OpenPGP signature");
+                        return;
+                }
+                String text = new String(os.toByteArray(), StandardCharsets.UTF_8);
+                callback.onSuccess(new PgpDecryptResult(
+                        text,
+                        decryptionStatus,
+                        signatureStatus,
+                        signature != null ? signature.getPrimaryUserId() : null,
+                        signature != null ? signature.getKeyId() : 0
+                ));
+                break;
+            }
+            case OpenPgpApi.RESULT_CODE_USER_INTERACTION_REQUIRED: {
+                PendingIntent pi = result.getParcelableExtra(OpenPgpApi.RESULT_INTENT);
+                pendingResume = (resultCode2, resumedData) -> {
+                    if (resultCode2 != Activity.RESULT_OK || resumedData == null) {
+                        callback.onError("Cancelled");
+                        return;
+                    }
+                    requestDecrypt(resumedData, originalInputBytes, callback);
+                };
+                callback.userInteractionRequired(pi);
+                break;
+            }
+            case OpenPgpApi.RESULT_CODE_ERROR:
+            default: {
+                OpenPgpError error = result.getParcelableExtra(OpenPgpApi.RESULT_ERROR);
+                callback.onError(error != null ? error.getMessage() : "Unknown OpenPGP provider error");
+                break;
+            }
+        }
     }
 
     private void requestText(Intent data, byte[] inputBytes, PgpResultCallback<String> callback) {
@@ -323,6 +383,22 @@ public class PgpServiceManager {
         void userInteractionRequired(PendingIntent pendingIntent);
 
         void onError(String message);
+    }
+
+    public static class PgpDecryptResult {
+        public final String text;
+        public final int decryptionStatus;
+        public final int signatureStatus;
+        public final String signerUserId;
+        public final long signerKeyId;
+
+        public PgpDecryptResult(String text, int decryptionStatus, int signatureStatus, String signerUserId, long signerKeyId) {
+            this.text = text;
+            this.decryptionStatus = decryptionStatus;
+            this.signatureStatus = signatureStatus;
+            this.signerUserId = signerUserId;
+            this.signerKeyId = signerKeyId;
+        }
     }
 
     private interface PendingResume {
