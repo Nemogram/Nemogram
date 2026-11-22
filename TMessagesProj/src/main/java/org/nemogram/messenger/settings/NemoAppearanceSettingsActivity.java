@@ -114,11 +114,11 @@ public class NemoAppearanceSettingsActivity extends BaseNemoSettingsActivity imp
             if (chatTopBarStyleCell == null) {
                 chatTopBarStyleCell = new ChatTopBarStyleCell(getContext(), resourcesProvider) {
                     @Override
-                    protected void onStyleSelected(boolean legacy) {
-                        if (legacy == NemoConfig.legacyChatActionBar) {
+                    protected void onStyleSelected(int style) {
+                        if (style == NemoConfig.getChatActionBarStyle()) {
                             return;
                         }
-                        NemoConfig.toggleLegacyChatActionBar();
+                        NemoConfig.setChatActionBarStyle(style);
                         if (parentLayout != null) {
                             parentLayout.rebuildAllFragmentViews(false, false);
                         }

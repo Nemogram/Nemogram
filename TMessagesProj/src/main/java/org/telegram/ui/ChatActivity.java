@@ -4139,6 +4139,7 @@ public class ChatActivity extends BaseFragment implements
                         }
                         quickReplyShortcut = name;
                         avatarContainer.setTitle(name);
+                        updateSimpleHeader();
                     });
                 } else if (id == chat_menu_attach) {
                     ActionBarMenuSubItem attach = new ActionBarMenuSubItem(context, false, true, true, getResourceProvider());
@@ -4380,6 +4381,9 @@ public class ChatActivity extends BaseFragment implements
         } else {
             actionBar.addView(avatarContainer, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, !inPreviewMode ? 52 : 0, 0, 52, 0));
             actionBar.createMenu().bringToFront();
+        }
+        if (NemoConfig.simpleChatActionBar) {
+            avatarContainer.setVisibility(View.GONE);
         }
         actionBar.setOnActionModeFactorChangeListener(() -> {
             checkUi_avatarContainerVisibility();
@@ -4694,6 +4698,7 @@ public class ChatActivity extends BaseFragment implements
         updateTitle(false);
         avatarContainer.updateOnlineCount();
         avatarContainer.updateSubtitle();
+        updateSimpleHeader();
         updateTitleIcons();
 
         if (chatMode == 0 && (!isThreadChat() || isTopic) && !isReport()) {
@@ -4753,6 +4758,15 @@ public class ChatActivity extends BaseFragment implements
                 BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
                 ChatObject.isForum(currentChat));
         }
+        actionBar.setDrawGlassTitle(!NemoConfig.simpleChatActionBar);
+        actionBar.setCenterTitleAndGlass(NemoConfig.simpleChatActionBar);
+        if (NemoConfig.simpleChatActionBar) {
+            actionBar.setTitleActionRunnable(() -> {
+                if (avatarContainer != null) {
+                    avatarContainer.openProfile(false);
+                }
+            });
+        }
         setupHeaderMenuOverlay(parentView);
 
         if (chatMode == MODE_PINNED) {
@@ -4767,6 +4781,9 @@ public class ChatActivity extends BaseFragment implements
             actionBar.setChatAvatarContainer(avatarContainer);
             actionBar.setForcedMenuMinWidth(dp(46));
             avatarContainer.setActionBar(actionBar);
+        }
+        if (NemoConfig.simpleChatActionBar) {
+            actionBar.setChatAvatarContainer(null);
         }
 
         chatInputViewsContainer = new ChatInputViewsContainer(context);
@@ -10548,6 +10565,7 @@ public class ChatActivity extends BaseFragment implements
         updateTitle(true);
         if (avatarContainer != null) {
             avatarContainer.updateSubtitle(true);
+            updateSimpleHeader();
             avatarContainer.checkAndUpdateAvatar();
         }
         if (topicsPanel != null) {
@@ -10854,6 +10872,7 @@ public class ChatActivity extends BaseFragment implements
 
             updateTitle(true);
             avatarContainer.updateSubtitle(true);
+            updateSimpleHeader();
             if (topic != null) {
                 updateTopicTitleIcon();
             } else {
@@ -10968,6 +10987,7 @@ public class ChatActivity extends BaseFragment implements
 
             updateTitle(true);
             avatarContainer.updateSubtitle(true);
+            updateSimpleHeader();
             avatarContainer.checkAndUpdateAvatar();
             topicsTabs.setCurrentTopic(dialogId);
             updateTopPanel(true);
@@ -20874,7 +20894,17 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         setParentActivityTitle(avatarContainer.getTitleTextView().getText());
+        updateSimpleHeader();
         updateTitleIcons();
+    }
+
+    private void updateSimpleHeader() {
+        if (!NemoConfig.simpleChatActionBar || avatarContainer == null || actionBar == null || isReport() || startLoadFromDate != 0) {
+            return;
+        }
+        CharSequence title = avatarContainer.getTitleTextView() != null ? avatarContainer.getTitleTextView().getText() : null;
+        actionBar.setTitle(title != null ? title : "");
+        actionBar.setSubtitle(avatarContainer.getSubtitleText());
     }
 
     public void updateTopicTitleIcon() {
@@ -23273,6 +23303,7 @@ public class ChatActivity extends BaseFragment implements
             if (avatarContainer != null) {
                 avatarContainer.updateOnlineCount();
                 avatarContainer.updateSubtitle();
+                updateSimpleHeader();
             }
         } else if (id == NotificationCenter.updateDefaultSendAsPeer) {
             long chatId = (long) args[0];
@@ -23339,6 +23370,7 @@ public class ChatActivity extends BaseFragment implements
             updateTopicsTabsEnabled();
             if (avatarContainer != null && updateSubtitle) {
                 avatarContainer.updateSubtitle(true);
+                updateSimpleHeader();
             }
             if ((updateMask & (MessagesController.UPDATE_MASK_USER_PHONE | MessagesController.UPDATE_MASK_AVATAR)) != 0) {
                 updateTopPanel(true);
@@ -23987,6 +24019,7 @@ public class ChatActivity extends BaseFragment implements
                     if (avatarContainer != null) {
                         avatarContainer.updateOnlineCount();
                         avatarContainer.updateSubtitle();
+                        updateSimpleHeader();
                     }
                     if (!inMenuMode && !loadingPinnedMessagesList && !pinnedMessageIds.isEmpty() && chatInfo.pinned_msg_id > pinnedMessageIds.get(0)) {
                         getMediaDataController().loadPinnedMessages(dialog_id, 0, chatInfo.pinned_msg_id);
@@ -24106,6 +24139,7 @@ public class ChatActivity extends BaseFragment implements
             updateTopPanel(true);
             if (!isThreadChat() && avatarContainer != null) {
                 avatarContainer.updateSubtitle();
+                updateSimpleHeader();
             }
         } else if (id == NotificationCenter.encryptedChatUpdated) {
             TLRPC.EncryptedChat chat = (TLRPC.EncryptedChat) args[0];
@@ -25617,6 +25651,7 @@ public class ChatActivity extends BaseFragment implements
             if (getMessagesController().isMonoForumWithManageRights(dialog_id)) {
                 if (avatarContainer != null) {
                     avatarContainer.updateSubtitle();
+                    updateSimpleHeader();
                 }
             } else if (isTopic) {
                 if (getParentActivity() == null) {
@@ -25632,6 +25667,7 @@ public class ChatActivity extends BaseFragment implements
                 updateTopPanel(true);
                 if (avatarContainer != null) {
                     avatarContainer.updateSubtitle();
+                    updateSimpleHeader();
                 }
             }
         } else if (id == NotificationCenter.dialogTranslate) {
@@ -25808,6 +25844,7 @@ public class ChatActivity extends BaseFragment implements
             updateTopicsPanelItem();
             if (avatarContainer != null) {
                 avatarContainer.updateSubtitle(true);
+                updateSimpleHeader();
             }
             if (savedChatsItem != null && savedChatsGap != null) {
                 savedChatsItem.setVisibility(getMessagesController().getSavedMessagesController().hasDialogs() ? View.VISIBLE : View.GONE);
@@ -25944,6 +25981,7 @@ public class ChatActivity extends BaseFragment implements
 
             if (avatarContainer != null) {
                 avatarContainer.updateSubtitle(true);
+                updateSimpleHeader();
             }
             checkSendButtonBlockedByTyping(true);
         } else if (id == NotificationCenter.joinedGroup) {
@@ -26757,6 +26795,7 @@ public class ChatActivity extends BaseFragment implements
 
             if (avatarContainer != null) {
                 avatarContainer.updateSubtitle(true);
+                updateSimpleHeader();
             }
 
             if (getTopicId() == 0) {
@@ -26883,6 +26922,7 @@ public class ChatActivity extends BaseFragment implements
                         updateBottomOverlay();
                         if (avatarContainer != null) {
                             avatarContainer.updateSubtitle(true);
+                            updateSimpleHeader();
                         }
                     }
                 }
@@ -48636,6 +48676,11 @@ public class ChatActivity extends BaseFragment implements
 
     private void checkUi_avatarContainerVisibility() {
         if (avatarContainer != null) {
+            if (NemoConfig.simpleChatActionBar) {
+                avatarContainer.setAlpha(0f);
+                avatarContainer.setVisibility(View.GONE);
+                return;
+            }
             final float factor1 = 1f - actionBar.getActionModeFactor();
             final float factor2 = 1f - animatorSearchFieldVisibility.getFloatValue();
             final float factor = factor1 * factor2;

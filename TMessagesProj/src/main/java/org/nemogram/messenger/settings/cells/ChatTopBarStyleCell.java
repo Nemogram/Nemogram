@@ -30,12 +30,13 @@ public class ChatTopBarStyleCell extends FrameLayout {
 
     public static final int STYLE_MODERN = 0;
     public static final int STYLE_LEGACY = 1;
+    public static final int STYLE_SIMPLE = 2;
 
     private static final int CARD_RADIUS_DP = 10;
 
     private final Theme.ResourcesProvider resourcesProvider;
 
-    private final String[] strings = new String[2];
+    private final String[] strings = new String[3];
 
     Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     Paint filledPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -47,6 +48,7 @@ public class ChatTopBarStyleCell extends FrameLayout {
     private StylePicker picker;
 
     float legacyProgress;
+    float simpleProgress;
 
     private class StylePicker extends NumberPicker {
 
@@ -76,6 +78,7 @@ public class ChatTopBarStyleCell extends FrameLayout {
 
         strings[STYLE_MODERN] = LocaleController.getString(R.string.ModernChatActionBar);
         strings[STYLE_LEGACY] = LocaleController.getString(R.string.LegacyChatActionBar);
+        strings[STYLE_SIMPLE] = LocaleController.getString(R.string.SimpleChatActionBar);
 
         outlinePaint.setStyle(Paint.Style.STROKE);
         outlinePaint.setStrokeWidth(AndroidUtilities.dp(1));
@@ -92,7 +95,7 @@ public class ChatTopBarStyleCell extends FrameLayout {
         picker.setWrapSelectorWheel(false);
         picker.setFormatter(value -> strings[MathUtils.clamp(value, 0, strings.length - 1)]);
         picker.setOnValueChangedListener((p, oldVal, newVal) -> {
-            onStyleSelected(newVal == STYLE_LEGACY);
+            onStyleSelected(newVal);
             invalidate();
             try {
                 picker.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
@@ -100,9 +103,10 @@ public class ChatTopBarStyleCell extends FrameLayout {
             }
         });
         picker.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        picker.setValue(NemoConfig.legacyChatActionBar ? STYLE_LEGACY : STYLE_MODERN);
+        picker.setValue(NemoConfig.getChatActionBarStyle());
         picker.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
         legacyProgress = picker.getValue() == STYLE_LEGACY ? 1f : 0f;
+        simpleProgress = picker.getValue() == STYLE_SIMPLE ? 1f : 0f;
 
         addView(picker, LayoutHelper.createFrame(132, LayoutHelper.MATCH_PARENT, Gravity.RIGHT, 21, 0, 21, 0));
 
@@ -110,14 +114,14 @@ public class ChatTopBarStyleCell extends FrameLayout {
     }
 
     public void updateSelection() {
-        int value = NemoConfig.legacyChatActionBar ? STYLE_LEGACY : STYLE_MODERN;
+        int value = NemoConfig.getChatActionBarStyle();
         if (picker.getValue() != value) {
             picker.setValue(value);
         }
         invalidate();
     }
 
-    protected void onStyleSelected(boolean legacy) {
+    protected void onStyleSelected(int style) {
 
     }
 
@@ -130,7 +134,9 @@ public class ChatTopBarStyleCell extends FrameLayout {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
 
-        boolean legacy = picker.getValue() == STYLE_LEGACY;
+        int style = picker.getValue();
+        boolean legacy = style == STYLE_LEGACY;
+        boolean simple = style == STYLE_SIMPLE;
 
         if (legacy && legacyProgress != 1f) {
             legacyProgress += 16 / 300f;
@@ -143,6 +149,21 @@ public class ChatTopBarStyleCell extends FrameLayout {
             legacyProgress -= 16 / 300f;
             if (legacyProgress < 0f) {
                 legacyProgress = 0f;
+            } else {
+                invalidate();
+            }
+        }
+        if (simple && simpleProgress != 1f) {
+            simpleProgress += 16 / 300f;
+            if (simpleProgress > 1f) {
+                simpleProgress = 1f;
+            } else {
+                invalidate();
+            }
+        } else if (!simple && simpleProgress != 0f) {
+            simpleProgress -= 16 / 300f;
+            if (simpleProgress < 0f) {
+                simpleProgress = 0f;
             } else {
                 invalidate();
             }
@@ -177,8 +198,12 @@ public class ChatTopBarStyleCell extends FrameLayout {
         if (legacyProgress > 0f) {
             drawLegacyBar(canvas, cardRect, Color.argb((int) (60 * legacyProgress), r, g, b));
         }
-        if (legacyProgress < 1f) {
-            drawModernBar(canvas, cardRect, Color.argb((int) (60 * (1f - legacyProgress)), r, g, b));
+        if (simpleProgress > 0f) {
+            drawSimpleBar(canvas, cardRect, Color.argb((int) (60 * simpleProgress), r, g, b));
+        }
+        float modernProgress = Math.max(0f, 1f - legacyProgress - simpleProgress);
+        if (modernProgress > 0f) {
+            drawModernBar(canvas, cardRect, Color.argb((int) (60 * modernProgress), r, g, b));
         }
     }
 
@@ -189,6 +214,29 @@ public class ChatTopBarStyleCell extends FrameLayout {
         path.reset();
         path.addRoundRect(rect, new float[]{topRadius, topRadius, topRadius, topRadius, 0, 0, 0, 0}, Path.Direction.CW);
         canvas.drawPath(path, filledPaint);
+    }
+
+    private void drawSimpleBar(Canvas canvas, RectF cardRect, int color) {
+        filledPaint.setColor(color);
+        final float cardLeft = cardRect.left;
+        final float cardRight = cardRect.right;
+        final float cardCenterX = cardRect.centerX();
+        float top = cardRect.top + AndroidUtilities.dp(11);
+        float bottom = cardRect.top + AndroidUtilities.dp(33);
+        float radius = (bottom - top) / 2f;
+        float gap = AndroidUtilities.dp(6);
+
+        float backCx = cardLeft + AndroidUtilities.dp(13) + radius;
+        canvas.drawCircle(backCx, top + radius, radius, filledPaint);
+
+        float rightPillLeft = cardRight - AndroidUtilities.dp(13) - AndroidUtilities.dp(38);
+        rect.set(rightPillLeft, top, cardRight - AndroidUtilities.dp(13), bottom);
+        canvas.drawRoundRect(rect, radius, radius, filledPaint);
+
+        float titleWidth = Math.min(AndroidUtilities.dp(72), Math.max(AndroidUtilities.dp(24), rightPillLeft - backCx - radius - gap * 2 - AndroidUtilities.dp(24)));
+        float titleLeft = cardCenterX - titleWidth / 2f;
+        rect.set(titleLeft, top + radius - AndroidUtilities.dp(4), titleLeft + titleWidth, top + radius + AndroidUtilities.dp(4));
+        canvas.drawRoundRect(rect, AndroidUtilities.dp(4), AndroidUtilities.dp(4), filledPaint);
     }
 
     private void drawModernBar(Canvas canvas, RectF cardRect, int color) {

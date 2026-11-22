@@ -1032,6 +1032,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         return null;
     }
 
+    public CharSequence getSubtitleText() {
+        View view = getSubtitleTextView();
+        if (view instanceof SimpleTextView) {
+            return ((SimpleTextView) view).getText();
+        } else if (view instanceof AnimatedTextView) {
+            return ((AnimatedTextView) view).getText();
+        }
+        return null;
+    }
+
     public TextPaint getSubtitlePaint() {
         return subtitleTextView != null ? subtitleTextView.getTextPaint() : animatedSubtitleTextView.getPaint();
     }

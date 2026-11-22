@@ -149,7 +149,12 @@ public class NemoConfig {
     public static boolean hideFolderUnreadBadge = false;
     public static boolean strokeOnViews = false;
     public static boolean legacyInputPanel = false;
+    public static final int CHAT_ACTION_BAR_MODERN = 0;
+    public static final int CHAT_ACTION_BAR_LEGACY = 1;
+    public static final int CHAT_ACTION_BAR_SIMPLE = 2;
+
     public static boolean legacyChatActionBar = false;
+    public static boolean simpleChatActionBar = false;
     public static boolean disableGooeyAvatarAnimation = false;
     public static boolean filterKeywordsInChats = false;
     public static boolean filterKeywordsInChannels = false;
@@ -296,6 +301,10 @@ public class NemoConfig {
             strokeOnViews = preferences.getBoolean("strokeOnViews", false);
             legacyInputPanel = preferences.getBoolean("legacyInputPanel", false);
             legacyChatActionBar = preferences.getBoolean("legacyChatActionBar", false);
+            simpleChatActionBar = preferences.getBoolean("simpleChatActionBar", false);
+            if (simpleChatActionBar) {
+                legacyChatActionBar = false;
+            }
             disableGooeyAvatarAnimation = preferences.getBoolean("disableGooeyAvatarAnimation", SharedConfig.getDevicePerformanceClass() <= SharedConfig.PERFORMANCE_CLASS_AVERAGE);
             autoCheckUpdates = preferences.getBoolean("autoCheckUpdates", true);
             autoCheckUpdatesIntervalHours = preferences.getInt("autoCheckUpdatesIntervalHours", 6);
@@ -601,12 +610,18 @@ public class NemoConfig {
         editor.apply();
     }
 
-    public static void toggleLegacyChatActionBar() {
-        legacyChatActionBar = !legacyChatActionBar;
+    public static int getChatActionBarStyle() {
+        return legacyChatActionBar ? CHAT_ACTION_BAR_LEGACY : simpleChatActionBar ? CHAT_ACTION_BAR_SIMPLE : CHAT_ACTION_BAR_MODERN;
+    }
+
+    public static void setChatActionBarStyle(int style) {
+        legacyChatActionBar = style == CHAT_ACTION_BAR_LEGACY;
+        simpleChatActionBar = style == CHAT_ACTION_BAR_SIMPLE;
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
-        SharedPreferences.Editor editor = preferences.edit();
-        editor.putBoolean("legacyChatActionBar", legacyChatActionBar);
-        editor.apply();
+        preferences.edit()
+                .putBoolean("legacyChatActionBar", legacyChatActionBar)
+                .putBoolean("simpleChatActionBar", simpleChatActionBar)
+                .apply();
     }
 
     public static void togglePredictiveBackAnimation() {

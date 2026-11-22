@@ -267,6 +267,7 @@
     <string name="ChatTopBarStyle">Стыль верхняй панэлі чата</string>
     <string name="LegacyChatActionBar">Састарэлы</string>
     <string name="ModernChatActionBar">Сучасны</string>
+    <string name="SimpleChatActionBar">Простая</string>
     <string name="InputPanelStyle">Стыль панэлі ўводу</string>
     <string name="LegacyInputPanel">Састарэлы</string>
     <string name="ModernInputPanel">Сучасны</string>

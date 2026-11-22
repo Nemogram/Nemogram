@@ -264,6 +264,7 @@
     <string name="ChatTopBarStyle">Стиль верхней панели</string>
     <string name="LegacyChatActionBar">Классическая</string>
     <string name="ModernChatActionBar">Современная</string>
+    <string name="SimpleChatActionBar">Простая</string>
     <string name="InputPanelStyle">Стиль панели ввода</string>
     <string name="LegacyInputPanel">Классическая</string>
     <string name="ModernInputPanel">Современная</string>

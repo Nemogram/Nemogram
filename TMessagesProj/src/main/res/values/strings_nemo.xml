@@ -267,6 +267,7 @@
     <string name="ChatTopBarStyle">Chat top bar style</string>
     <string name="LegacyChatActionBar">Legacy</string>
     <string name="ModernChatActionBar">Modern</string>
+    <string name="SimpleChatActionBar">Simple</string>
     <string name="InputPanelStyle">Input panel style</string>
     <string name="LegacyInputPanel">Legacy</string>
     <string name="ModernInputPanel">Modern</string>
