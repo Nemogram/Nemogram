@@ -97,6 +97,11 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     private int lineWidthDp = 3;
 
     private boolean twoSided;
+    private boolean wavy;
+    private boolean waveActive = true;
+    private float waveAmplitudeFactor = 1f;
+    private final Path wavePath = new Path();
+    private final Paint wavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int styleOverride = -1;
     private float styledPress;
     private final Path styledPath = new Path();
@@ -366,6 +371,21 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         lineWidthDp = dp;
     }
 
+    public void setWavy(boolean wavy) {
+        if (this.wavy != wavy) {
+            this.wavy = wavy;
+            invalidate();
+        }
+    }
+
+    public void setWaveActive(boolean active) {
+        if (this.waveActive != active) {
+            this.waveActive = active;
+            lastWaveFrameTime = 0;
+            invalidate();
+        }
+    }
+
     int lastValue;
     private void setSeekBarDrag(boolean stop, float progress) {
         if (delegate != null) {
@@ -471,6 +491,10 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         int y = (getMeasuredHeight() - thumbSize) / 2;
         innerPaint1.setColor(getThemedColor(Theme.key_player_progressBackground));
 
+        if (wavy && !twoSided && (timestamps == null || timestamps.isEmpty())) {
+            drawWavy(canvas, thumbX);
+            return;
+        }
         final int controlsStyle = getEffectiveStyle();
         if (controlsStyle != NemoConfig.CONTROLS_STYLE_DEFAULT && (timestamps == null || timestamps.isEmpty())) {
             transitionProgress = 1f;
@@ -795,6 +819,100 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         }
 
         if (needInvalidate) {
+            postInvalidateOnAnimation();
+        }
+    }
+
+    private float wavePhase;
+    private long lastWaveFrameTime;
+
+    private void drawWavy(Canvas canvas, int thumbX) {
+        final float left = selectorWidth / 2f;
+        final float right = getMeasuredWidth() - selectorWidth / 2f;
+        final float centerY = getMeasuredHeight() / 2f;
+        final float wavelength = AndroidUtilities.dp(20f);
+        final float waveThickness = AndroidUtilities.dp(4f);
+        final float trackThickness = AndroidUtilities.dp(lineWidthDp);
+        final float thumbWidth = AndroidUtilities.dp(4f);
+        final float thumbHeight = Math.min(AndroidUtilities.dp(24f), getMeasuredHeight() - AndroidUtilities.dp(4f));
+        final float thumbC = thumbX + selectorWidth / 2f;
+
+        long now = SystemClock.elapsedRealtime();
+        final long dt = lastWaveFrameTime == 0 ? 0 : now - lastWaveFrameTime;
+        lastWaveFrameTime = now;
+
+        if (dt > 0 && waveActive) {
+            wavePhase += AndroidUtilities.dp(10f) * dt / 1000f;
+            if (wavePhase > wavelength) {
+                wavePhase %= wavelength;
+            }
+        }
+
+        final float targetAmplitude = waveActive ? 1f : 0f;
+        if (waveAmplitudeFactor != targetAmplitude && dt > 0) {
+            final float step = Math.min(1f, dt / 160f);
+            waveAmplitudeFactor += (targetAmplitude - waveAmplitudeFactor) * step;
+            if (Math.abs(targetAmplitude - waveAmplitudeFactor) < 0.01f) {
+                waveAmplitudeFactor = targetAmplitude;
+            }
+        }
+        final float amplitude = AndroidUtilities.dp(3f) * waveAmplitudeFactor;
+
+        final float activeEnd = thumbC - thumbWidth / 2f;
+        final float inactiveStart = thumbC + thumbWidth / 2f;
+
+        if (inactiveStart < right) {
+            innerPaint1.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_player_progressBackground), 0x80));
+            final float top = centerY - trackThickness / 2f;
+            final float bottom = centerY + trackThickness / 2f;
+            rect.set(inactiveStart, top, right, bottom);
+            final float radius = trackThickness / 2f;
+            canvas.drawRoundRect(rect, radius, radius, innerPaint1);
+
+            if (bufferedProgress > 0) {
+                float bufferedEnd = Math.min(right, left + bufferedProgress * (right - left));
+                if (bufferedEnd > inactiveStart) {
+                    innerPaint1.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_player_progressCachedBackground), 0x66));
+                    rect.set(inactiveStart, top, bufferedEnd, bottom);
+                    canvas.drawRoundRect(rect, radius, radius, innerPaint1);
+                }
+            }
+        }
+
+        if (activeEnd > left) {
+            wavePath.reset();
+            wavePath.moveTo(left, centerY + (float) Math.sin((wavePhase) / wavelength * Math.PI * 2) * amplitude);
+            final float step = Math.max(1f, AndroidUtilities.dp(1f));
+            for (float x = left + step; x <= activeEnd; x += step) {
+                final float clampedX = Math.min(x, activeEnd);
+                final float y = centerY + (float) Math.sin((clampedX - left + wavePhase) / wavelength * Math.PI * 2) * amplitude;
+                wavePath.lineTo(clampedX, y);
+                if (clampedX >= activeEnd) {
+                    break;
+                }
+            }
+            wavePaint.setStyle(Paint.Style.STROKE);
+            wavePaint.setStrokeWidth(waveThickness);
+            wavePaint.setStrokeCap(Paint.Cap.ROUND);
+            wavePaint.setStrokeJoin(Paint.Join.ROUND);
+            wavePaint.setColor(getThemedColor(Theme.key_player_progress));
+            canvas.drawPath(wavePath, wavePaint);
+        }
+
+        wavePaint.setStyle(Paint.Style.FILL);
+        wavePaint.setColor(getThemedColor(Theme.key_player_progress));
+        final float handleWidth = pressed ? AndroidUtilities.dp(2f) : thumbWidth;
+        rect.set(thumbC - handleWidth / 2f, centerY - thumbHeight / 2f, thumbC + handleWidth / 2f, centerY + thumbHeight / 2f);
+        canvas.drawRoundRect(rect, handleWidth / 2f, handleWidth / 2f, wavePaint);
+
+        if (hoverDrawable != null) {
+            int dx = thumbX + selectorWidth / 2 - AndroidUtilities.dp(16);
+            int dy = (int) (centerY - AndroidUtilities.dp(16));
+            hoverDrawable.setBounds(dx, dy, dx + AndroidUtilities.dp(32), dy + AndroidUtilities.dp(32));
+            hoverDrawable.draw(canvas);
+        }
+
+        if (waveActive || waveAmplitudeFactor > 0f) {
             postInvalidateOnAnimation();
         }
     }
