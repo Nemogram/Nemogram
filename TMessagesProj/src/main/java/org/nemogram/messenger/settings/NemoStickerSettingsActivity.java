@@ -33,6 +33,7 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 import java.util.ArrayList;
 
 import org.nemogram.messenger.NemoConfig;
+import org.nemogram.messenger.helpers.Md3SectionsHelper;
 import org.nemogram.messenger.helpers.PopupHelper;
 
 public class NemoStickerSettingsActivity extends BaseNemoSettingsActivity implements NotificationCenter.NotificationCenterDelegate {
@@ -310,7 +311,8 @@ public class NemoStickerSettingsActivity extends BaseNemoSettingsActivity implem
             messagesCellFrame.setClipToOutline(true);
             messagesCellFrame.setBackground(Theme.createRoundRectStrokeDrawable(AndroidUtilities.dp(12), AndroidUtilities.dp(1), Theme.getColor(Theme.key_divider, resourcesProvider)));
             messagesCellFrame.addView(messagesCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            addView(messagesCellFrame, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 14, 112, 14, 0));
+            int previewBottomMargin = Md3SectionsHelper.isEnabled() ? 14 : 0;
+            addView(messagesCellFrame, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 14, 112, 14, previewBottomMargin));
         }
 
         public void setOnDragListener(AltSeekbar.OnDrag onDrag) {
