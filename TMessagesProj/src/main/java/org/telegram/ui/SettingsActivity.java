@@ -440,11 +440,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         ThemeBind.fillBackground(cameraButton, Theme.createCircleDrawable(dp(32), getThemedColor(Theme.key_windowBackgroundGray)), ThemeBind.of(Theme.key_windowBackgroundGray), getResourceProvider());
         cameraButton.setPadding(dp(2), dp(2), dp(2), dp(2));
         cameraBackground = new FrameLayout(context);
-        cameraBackground.setBackground(Theme.createCircleDrawable(dp(30), MonetHelper.getSettingsIconBackgroundColor(getThemedColor(Theme.key_featuredStickers_addButton))));
+        cameraBackground.setBackground(Theme.createCircleDrawable(dp(30), MonetHelper.getSettingsIconContainerColor(getThemedColor(Theme.key_featuredStickers_addButton))));
         cameraImageView = new ImageView(context);
         cameraImageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         cameraImageView.setImageResource(R.drawable.filled_premium_camera);
-        cameraImageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
+        cameraImageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
         cameraBackground.addView(cameraImageView, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
         cameraButton.addView(cameraBackground, LayoutHelper.createFrame(30, 30));
         // over the avatar, so it scales and hides with it; its touches go to the place of the avatar in the list
@@ -1374,7 +1374,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             valueView.setText(value);
 
             iconView.setColorFilter(new PorterDuffColorFilter(
-                    MonetHelper.getSettingsIconForegroundColor(Color.WHITE),
+                    MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE),
                     PorterDuff.Mode.SRC_IN
             ));
 
@@ -1479,8 +1479,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 return of(id, iconColorTop, iconColorBottom, icon, title, subtitle, null);
             }
             public static UItem of(int id, int iconColorTop, int iconColorBottom, int icon, CharSequence title, CharSequence subtitle, CharSequence value) {
-                iconColorTop = MonetHelper.getSettingsIconBackgroundColor(iconColorTop);
-                iconColorBottom = MonetHelper.getSettingsIconBackgroundColor(iconColorBottom);
+                iconColorTop = MonetHelper.getSettingsIconContainerColor(iconColorTop);
+                iconColorBottom = MonetHelper.getSettingsIconContainerColor(iconColorBottom);
                 final UItem item = UItem.ofFactory(Factory.class);
                 item.id = id;
                 item.iconResId = icon;
@@ -1492,8 +1492,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
 
             public static UItem ofBot(TLRPC.TL_attachMenuBot attachMenuBot, int iconColorTop, int iconColorBottom, int icon) {
-                iconColorTop = MonetHelper.getSettingsIconBackgroundColor(iconColorTop);
-                iconColorBottom = MonetHelper.getSettingsIconBackgroundColor(iconColorBottom);
+                iconColorTop = MonetHelper.getSettingsIconContainerColor(iconColorTop);
+                iconColorBottom = MonetHelper.getSettingsIconContainerColor(iconColorBottom);
                 final UItem item = UItem.ofFactory(Factory.class);
                 item.id = Long.hashCode(attachMenuBot.bot_id);
                 item.object = attachMenuBot;

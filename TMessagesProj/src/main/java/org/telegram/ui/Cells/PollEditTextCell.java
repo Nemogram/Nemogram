@@ -37,6 +37,7 @@ import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 
+import org.nemogram.messenger.helpers.MonetHelper;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -209,7 +210,9 @@ public class PollEditTextCell extends FrameLayout implements SuggestEmojiView.An
             ThemeBind.selectorBackground(deleteImageView, Theme.createSelectorDrawable(Theme.getColor(Theme.key_stickers_menuSelector, resourcesProvider)), null, ThemeBind.of(Theme.key_stickers_menuSelector), resourcesProvider);
             deleteImageView.setImageResource(R.drawable.poll_remove);
             deleteImageView.setOnClickListener(onDelete);
-            ThemeBind.colorFilter(deleteImageView, Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            deleteImageView.setColorFilter(new PorterDuffColorFilter(
+                    MonetHelper.getSettingsIconContainerForegroundColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider)),
+                    PorterDuff.Mode.MULTIPLY));
             deleteImageView.setContentDescription(LocaleController.getString(R.string.Delete));
             addView(deleteImageView, LayoutHelper.createFrame(48, 50, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, LocaleController.isRTL ? 3 : 0, 0, LocaleController.isRTL ? 0 : 3, 0));
 
@@ -285,7 +288,9 @@ public class PollEditTextCell extends FrameLayout implements SuggestEmojiView.An
             ThemeBind.colorFilter(moveImageView, key, resourcesProvider, PorterDuff.Mode.MULTIPLY);
         }
         if (deleteImageView != null) {
-            ThemeBind.colorFilter(deleteImageView, key, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            deleteImageView.setColorFilter(new PorterDuffColorFilter(
+                    MonetHelper.getSettingsIconContainerForegroundColor(Theme.getColor(key, resourcesProvider)),
+                    PorterDuff.Mode.MULTIPLY));
         }
         if (emojiButton != null) {
             ThemeBind.colorFilter(emojiButton, key, resourcesProvider, PorterDuff.Mode.SRC_IN);

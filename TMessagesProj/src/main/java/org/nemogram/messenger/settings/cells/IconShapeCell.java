@@ -54,8 +54,8 @@ public class IconShapeCell extends LinearLayout {
         previews = new FrameLayout[colors.length];
         for (int i = 0; i < colors.length; i++) {
             SettingsActivity.SettingCell.Background background = new SettingsActivity.SettingCell.Background();
-            final int top = MonetHelper.getSettingsIconBackgroundColor(colors[i].top);
-            final int bottom = MonetHelper.getSettingsIconBackgroundColor(colors[i].bottom);
+            final int top = MonetHelper.getSettingsIconContainerColor(colors[i].top);
+            final int bottom = MonetHelper.getSettingsIconContainerColor(colors[i].bottom);
             background.setColor(top, bottom, AndroidUtilities.dp(PREVIEW_BG_DP));
             background.setDrawBorder(dark);
             if (Md3SectionsHelper.isEnabled()) {
@@ -67,7 +67,7 @@ public class IconShapeCell extends LinearLayout {
 
             ImageView icon = new ImageView(context);
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            icon.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
+            icon.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
             IconShapeHelper.setIcon(icon, icons[i]);
             preview.addView(icon, LayoutHelper.createFrame(PREVIEW_ICON_DP, PREVIEW_ICON_DP, Gravity.CENTER));
 

@@ -1110,11 +1110,11 @@ public class DataUsage2Activity extends BaseFragment {
 
                 final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
                 SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
-                drawable.setColor(MonetHelper.getSettingsIconBackgroundColor(imageColorTop), MonetHelper.getSettingsIconBackgroundColor(imageColorBottom));
+                drawable.setColor(MonetHelper.getSettingsIconContainerColor(imageColorTop), MonetHelper.getSettingsIconContainerColor(imageColorBottom));
                 drawable.setDrawBorder(border);
                 imageView.setBackground(drawable);
                 IconShapeHelper.setIcon(imageView, imageResId);
-                imageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
+                imageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
             }
 
             textView.setText(title);

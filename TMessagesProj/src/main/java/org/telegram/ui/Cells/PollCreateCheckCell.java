@@ -94,11 +94,11 @@ public class PollCreateCheckCell extends FrameLayout {
 
         final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
-        drawable.setColor(MonetHelper.getSettingsIconBackgroundColor(color.top), MonetHelper.getSettingsIconBackgroundColor(color.bottom));
+        drawable.setColor(MonetHelper.getSettingsIconContainerColor(color.top), MonetHelper.getSettingsIconContainerColor(color.bottom));
         drawable.setDrawBorder(border);
         imageView.setBackground(drawable);
         IconShapeHelper.setIcon(imageView, iconResId);
-        imageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
+        imageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
         checkBox.setChecked(checked, 0, animationsEnabled);
         multilineValueTextView.setText(value);
         checkBox.setContentDescription(text);

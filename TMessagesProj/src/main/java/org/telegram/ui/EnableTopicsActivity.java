@@ -237,10 +237,10 @@ public class EnableTopicsActivity extends BaseFragment {
                 titleLayout.addView(titleUnselected, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
                 final FrameLayout titleBackground = new FrameLayout(context);
                 titleBackground.setPadding(dp(10), 0, dp(10), 0);
-                titleBackground.setBackground(Theme.createRoundRectDrawable(dp(13), MonetHelper.getSettingsIconBackgroundColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider))));
+                titleBackground.setBackground(Theme.createRoundRectDrawable(dp(13), MonetHelper.getSettingsIconContainerColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider))));
                 titleLayout.addView(titleBackground, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 26, Gravity.CENTER));
                 final TextView titleSelected = TextHelper.makeTextView(context, 14, Theme.key_windowBackgroundCheckText, true);
-                titleSelected.setTextColor(MonetHelper.getSettingsIconForegroundColor(Theme.getColor(Theme.key_windowBackgroundCheckText, resourcesProvider)));
+                titleSelected.setTextColor(MonetHelper.getSettingsIconContainerForegroundColor(Theme.getColor(Theme.key_windowBackgroundCheckText, resourcesProvider)));
                 titleSelected.setText(getString(TITLES[i]));
                 titleSelected.setSingleLine();
                 titleBackground.addView(titleSelected, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));

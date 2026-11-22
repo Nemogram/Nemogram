@@ -310,8 +310,8 @@ public class Md3SectionsHelper {
     }
 
     private static void applyIconColors(ImageView iconView, int topColor, SettingsActivity.SettingCell.Background cellBackground) {
-        int bg = MonetHelper.getSettingsIconBackgroundColor(topColor);
-        int fg = MonetHelper.getSettingsIconForegroundColor(Color.WHITE);
+        int bg = MonetHelper.getSettingsIconContainerColor(topColor);
+        int fg = MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE);
         iconView.setColorFilter(new android.graphics.PorterDuffColorFilter(fg, android.graphics.PorterDuff.Mode.SRC_IN));
         cellBackground.md3FlatColor = bg;
     }

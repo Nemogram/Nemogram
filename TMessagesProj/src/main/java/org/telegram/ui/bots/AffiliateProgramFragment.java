@@ -655,7 +655,7 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
             this.resourcesProvider = resourcesProvider;
 
             imageView = new ImageView(context);
-            imageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
+            imageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
             imageView.setScaleType(ImageView.ScaleType.CENTER);
             addView(imageView, imageViewLayoutParams = LayoutHelper.createFrame(28, 28, Gravity.LEFT | Gravity.TOP, 17, 14.33f, 0, 0));
 
@@ -694,7 +694,7 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
         public void set(int color, int iconResId, CharSequence title, CharSequence text) {
             IconShapeHelper.setIcon(imageView, iconResId);
             final SettingsActivity.SettingCell.Background iconBackground = new SettingsActivity.SettingCell.Background();
-            iconBackground.setColor(MonetHelper.getSettingsIconBackgroundColor(color), MonetHelper.getSettingsIconBackgroundColor(color));
+            iconBackground.setColor(MonetHelper.getSettingsIconContainerColor(color), MonetHelper.getSettingsIconContainerColor(color));
             imageView.setBackground(iconBackground);
             Md3SectionsHelper.applyTextCellColorfulIcon(imageView, color, color, iconBackground);
 

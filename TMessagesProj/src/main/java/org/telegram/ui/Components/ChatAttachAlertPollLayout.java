@@ -40,6 +40,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import org.telegram.messenger.AccountInstance;
+import org.nemogram.messenger.helpers.MonetHelper;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.Emoji;
@@ -2000,8 +2001,8 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                         textCell.setColors(-1, Theme.key_telegram_color_text);
                         Drawable drawable1 = mContext.getResources().getDrawable(R.drawable.poll_add_circle);
                         Drawable drawable2 = mContext.getResources().getDrawable(R.drawable.poll_add_plus);
-                        drawable1.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_switchTrackChecked), PorterDuff.Mode.MULTIPLY));
-                        drawable2.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_checkboxCheck), PorterDuff.Mode.MULTIPLY));
+                        drawable1.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconContainerColor(getThemedColor(Theme.key_switchTrackChecked)), PorterDuff.Mode.MULTIPLY));
+                        drawable2.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconContainerForegroundColor(getThemedColor(Theme.key_checkboxCheck)), PorterDuff.Mode.MULTIPLY));
                         addOptionCircleDrawable = drawable1;
                         addOptionPlusDrawable = drawable2;
                         CombinedDrawable combinedDrawable = new CombinedDrawable(drawable1, drawable2);

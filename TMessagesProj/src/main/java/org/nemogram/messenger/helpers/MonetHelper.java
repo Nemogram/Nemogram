@@ -108,6 +108,29 @@ public class MonetHelper {
         }
     }
 
+    @SuppressLint("NewApi")
+    public static boolean isMonet() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Theme.getActiveTheme().isMonet();
+    }
+
+    @SuppressLint("NewApi")
+    public static int getSettingsIconContainerColor(int original) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Theme.getActiveTheme().isMonet()) {
+            return getColor(Theme.isCurrentThemeDay() ? "a1_100" : "a1_700");
+        } else {
+            return original;
+        }
+    }
+
+    @SuppressLint("NewApi")
+    public static int getSettingsIconContainerForegroundColor(int original) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Theme.getActiveTheme().isMonet()) {
+            return getColor(Theme.isCurrentThemeDay() ? "a1_900" : "a1_100");
+        } else {
+            return original;
+        }
+    }
+
 
     // used for screens that always render on a fixed palette regardless of the applied theme
     @SuppressLint("NewApi")

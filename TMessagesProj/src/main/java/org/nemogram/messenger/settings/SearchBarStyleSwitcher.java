@@ -117,13 +117,13 @@ public class SearchBarStyleSwitcher extends LinearLayout {
             titleBackground = new FrameLayout(context);
             titleBackground.setPadding(dp(12), 0, dp(12), 0);
             titleBackground.setBackground(Theme.createRoundRectDrawable(dp(13),
-                    MonetHelper.getSettingsIconBackgroundColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider))));
+                    MonetHelper.getSettingsIconContainerColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider))));
             titleLayout.addView(titleBackground, LayoutHelper.createFrame(
                     LayoutHelper.WRAP_CONTENT, PILL_HEIGHT_DP, Gravity.CENTER));
 
             titleSelected = TextHelper.makeTextView(context, 14, Theme.key_windowBackgroundCheckText, true, resourcesProvider);
             titleSelected.setText(LocaleController.getString(titleResId));
-            titleSelected.setTextColor(MonetHelper.getSettingsIconForegroundColor(
+            titleSelected.setTextColor(MonetHelper.getSettingsIconContainerForegroundColor(
                     Theme.getColor(Theme.key_windowBackgroundCheckText, resourcesProvider)));
             titleBackground.addView(titleSelected, LayoutHelper.createFrame(
                     LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));

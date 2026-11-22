@@ -145,12 +145,12 @@ public class ControlsStyleCell extends FrameLayout {
             selectedPill = new FrameLayout(context);
             selectedPill.setPadding(AndroidUtilities.dp(12), 0, AndroidUtilities.dp(12), 0);
             selectedPill.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(13),
-                    MonetHelper.getSettingsIconBackgroundColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider))));
+                    MonetHelper.getSettingsIconContainerColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider))));
             titleLayout.addView(selectedPill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 26, Gravity.CENTER));
 
             label = new TextView(context);
             label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            label.setTextColor(MonetHelper.getSettingsIconForegroundColor(
+            label.setTextColor(MonetHelper.getSettingsIconContainerForegroundColor(
                     Theme.getColor(Theme.key_windowBackgroundCheckText, resourcesProvider)));
             label.setTypeface(AndroidUtilities.bold());
             label.setGravity(Gravity.CENTER);

@@ -2231,6 +2231,13 @@ public class FilterCreateActivity extends BaseFragment {
             hasColorKey = false;
         }
 
+        private int textColor;
+        private boolean hasTextColor;
+        public void setTextColor(int color) {
+            this.textColor = color;
+            hasTextColor = true;
+        }
+
         private boolean hasColorKey;
         private int colorKey;
         private Theme.ResourcesProvider colorResourcesProvider;
@@ -2284,6 +2291,8 @@ public class FilterCreateActivity extends BaseFragment {
             bgPaint.setColor(color);
             if (outline) {
                 textPaint.setColor(color);
+            } else if (hasTextColor) {
+                textPaint.setColor(textColor);
             } else {
                 textPaint.setColor(AndroidUtilities.computePerceivedBrightness(color) > .721f ? Color.BLACK : Color.WHITE);
             }

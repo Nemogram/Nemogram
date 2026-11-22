@@ -682,7 +682,10 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         spannableStringBuilder.append("  d");
         FilterCreateActivity.NewSpan span = new FilterCreateActivity.NewSpan(10);
         span.usePaintAlpha = usePaintAlpha;
-        span.setColor(Theme.getColor(Theme.key_premiumGradient1));
+        span.setColor(MonetHelper.getSettingsIconContainerColor(Theme.getColor(Theme.key_premiumGradient1)));
+        if (MonetHelper.isMonet()) {
+            span.setTextColor(MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE));
+        }
         spannableStringBuilder.setSpan(span, spannableStringBuilder.length() - 1, spannableStringBuilder.length(), 0);
         return spannableStringBuilder;
     }
@@ -698,11 +701,11 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         imageView.setTranslationX(dp(LocaleController.isRTL ? 0 : -3));
         IconShapeHelper.setIcon(imageView, resId);
         iconKeyColors = false;
-        imageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
+        imageView.setColorFilter(new PorterDuffColorFilter(MonetHelper.getSettingsIconContainerForegroundColor(Color.WHITE), PorterDuff.Mode.SRC_IN));
 
         final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
-        drawable.setColor(MonetHelper.getSettingsIconBackgroundColor(colorTop), MonetHelper.getSettingsIconBackgroundColor(colorBottom));
+        drawable.setColor(MonetHelper.getSettingsIconContainerColor(colorTop), MonetHelper.getSettingsIconContainerColor(colorBottom));
         drawable.setDrawBorder(border);
         imageView.setBackground(drawable);
         Md3SectionsHelper.applyTextCellColorfulIcon(imageView, colorTop, colorBottom, drawable);
