@@ -19,7 +19,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
-import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import org.telegram.ui.ActionBar.SimpleActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
@@ -37,7 +37,7 @@ import org.nemogram.messenger.helpers.PopupHelper;
 
 public class NemoStickerSettingsActivity extends BaseNemoSettingsActivity implements NotificationCenter.NotificationCenterDelegate {
 
-    private ActionBarMenuItem resetItem;
+    private SimpleActionBarMenuItem resetItem;
 
     private final int stickerSizeRow = rowId++;
     private final int gifSizeRow = rowId++;
@@ -66,9 +66,8 @@ public class NemoStickerSettingsActivity extends BaseNemoSettingsActivity implem
         var menu = simpleActionBar.createMenu();
         resetItem = menu.addItem(0, R.drawable.msg_reset);
         resetItem.setContentDescription(LocaleController.getString(R.string.ResetStickerSize));
-        resetItem.setTag(null);
         resetItem.setOnClickListener(v -> {
-            AndroidUtilities.updateViewVisibilityAnimated(resetItem, false, 0.5f, true);
+            resetItem.setShown(false, true);
             var stickerItem = listView.findItemByItemId(stickerSizeRow);
             var stickerCell = (StickerSizeCell) listView.findViewByItemId(stickerSizeRow);
             var gifItem = listView.findItemByItemId(gifSizeRow);
@@ -109,7 +108,7 @@ public class NemoStickerSettingsActivity extends BaseNemoSettingsActivity implem
                 gifItem.floatValue = 17.5f;
             }
         });
-        AndroidUtilities.updateViewVisibilityAnimated(resetItem, Float.compare(NemoConfig.stickerSize, 14.0f) != 0 || Float.compare(NemoConfig.gifSize, 17.5f) != 0, 1f, false);
+        resetItem.setShown(Float.compare(NemoConfig.stickerSize, 14.0f) != 0 || Float.compare(NemoConfig.gifSize, 17.5f) != 0, false);
 
         return fragmentView;
     }
@@ -119,16 +118,16 @@ public class NemoStickerSettingsActivity extends BaseNemoSettingsActivity implem
         // items.add(UItem.asHeader(LocaleController.getString(R.string.AccDescrStickers)));
         items.add(StickerSizeCellFactory.of(stickerSizeRow, LocaleController.getString(R.string.StickerSize), NemoConfig.stickerSize, progress -> {
             NemoConfig.setStickerSize(progress);
-            if (progress != 14.0f && resetItem.getVisibility() != View.VISIBLE) {
-                AndroidUtilities.updateViewVisibilityAnimated(resetItem, true, 0.5f, true);
+            if (progress != 14.0f && !resetItem.isItemShown()) {
+                resetItem.setShown(true, true);
             }
             var gifCell = (GifSizeCell) listView.findViewByItemId(gifSizeRow);
             if (gifCell != null) gifCell.invalidatePreview();
         }).slug("stickerSize"));
         items.add(GifSizeCellFactory.of(gifSizeRow, LocaleController.getString(R.string.GifSize), NemoConfig.gifSize, progress -> {
             NemoConfig.setGifSize(progress);
-            if (progress != 17.5f && resetItem.getVisibility() != View.VISIBLE) {
-                AndroidUtilities.updateViewVisibilityAnimated(resetItem, true, 0.5f, true);
+            if (progress != 17.5f && !resetItem.isItemShown()) {
+                resetItem.setShown(true, true);
             }
         }).slug("gifSize"));
         items.add(UItem.asCheck(hideTimeOnStickerRow, LocaleController.getString(R.string.HideTimeOnSticker)).slug("hideTimeOnSticker").setChecked(NemoConfig.hideTimeOnSticker));
