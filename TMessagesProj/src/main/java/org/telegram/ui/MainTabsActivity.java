@@ -809,6 +809,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private DialogsActivity dialogsActivity;
 
+    public boolean canUseSystemBack() {
+        return viewPager != null && !viewPager.isManualScrolling() && !viewPager.isTouch()
+                && viewPager.getCurrentPosition() == getStartPosition()
+                && !hasShownSheet() && getCurrentVisibleFragment() instanceof DialogsActivity
+                && ((DialogsActivity) getCurrentVisibleFragment()).canUseSystemBack();
+    }
+
     @Override
     public boolean onBackPressed(boolean invoked) {
         final boolean result = super.onBackPressed(invoked);

@@ -7349,6 +7349,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    public boolean canUseSystemBack() {
+        return fragmentView != null && rightSlidingDialogContainer != null && dialogStoriesCell != null
+                && !onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT && searchString == null && folderId == 0
+                && !tabsAnimationInProgress && !startedTracking
+                && (filterTabsView == null || filterTabsView.getVisibility() != View.VISIBLE || filterTabsView.isFirstTabSelected())
+                && !rightSlidingDialogContainer.hasFragment()
+                && (getLastStoryViewer() == null || !getLastStoryViewer().attachedToParent())
+                && (actionBar == null || !actionBar.isSearchFieldVisible())
+                && onBackPressed(false);
+    }
+
     @Override
     public boolean onBackPressed(boolean invoked) {
         if (hasShownSheet()) {

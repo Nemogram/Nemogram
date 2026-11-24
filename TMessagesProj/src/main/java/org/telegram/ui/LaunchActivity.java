@@ -830,10 +830,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                 };
             }
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                    (OnBackAnimationCallback) onBackAnimationCallback
-            );
         } else if (Build.VERSION.SDK_INT >= 33) {
             if (onBackInvokedCallback == null) {
                 onBackInvokedCallback = new OnBackInvokedCallback() {
@@ -853,10 +849,20 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                 };
             }
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                    (OnBackInvokedCallback) onBackInvokedCallback
-            );
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            updatePredictiveBackRegistration();
+            predictiveBackPreDrawListener = () -> {
+                updatePredictiveBackRegistration();
+                return true;
+            };
+            predictiveBackFocusListener = hasFocus -> {
+                if (hasFocus) {
+                    updatePredictiveBackRegistration();
+                }
+            };
+            getWindow().getDecorView().getViewTreeObserver().addOnPreDrawListener(predictiveBackPreDrawListener);
+            getWindow().getDecorView().getViewTreeObserver().addOnWindowFocusChangeListener(predictiveBackFocusListener);
         }
 
         //if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -880,6 +886,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     private Object onBackAnimationCallback;
     private Object onBackInvokedCallback;
+    private boolean predictiveBackRegistered;
+    private ViewTreeObserver.OnPreDrawListener predictiveBackPreDrawListener;
+    private ViewTreeObserver.OnWindowFocusChangeListener predictiveBackFocusListener;
 
     private OnBackInvokedCallback getBackCallback() {
         if (onBackAnimationCallback instanceof OnBackAnimationCallback) {
@@ -889,6 +898,62 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             return (OnBackInvokedCallback) onBackInvokedCallback;
         }
         return null;
+    }
+
+    private boolean canUseSystemBack() {
+        final INavigationLayout layout = getActionBarLayout();
+        if (!(layout instanceof ActionBarLayout) || !((ActionBarLayout) layout).canUseSystemBack()) {
+            return false;
+        }
+        if (hasFragments(getLayersActionBarLayout()) || hasFragments(getRightActionBarLayout())) {
+            return false;
+        }
+        if (GroupCallPip.isAlertShowing() || !onBackPressed(false)) {
+            return false;
+        }
+        final BaseFragment fragment = layout.getLastFragment();
+        if (fragment instanceof MainTabsActivity) {
+            return ((MainTabsActivity) fragment).canUseSystemBack();
+        }
+        if (fragment instanceof DialogsActivity) {
+            return ((DialogsActivity) fragment).canUseSystemBack();
+        }
+        return false;
+    }
+
+    private static boolean hasFragments(INavigationLayout layout) {
+        return layout != null && !layout.getFragmentStack().isEmpty();
+    }
+
+    private void updatePredictiveBackRegistration() {
+        if (Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        final OnBackInvokedCallback callback = getBackCallback();
+        if (callback == null) {
+            return;
+        }
+        final boolean register;
+        try {
+            register = !canUseSystemBack();
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return;
+        }
+        if (register == predictiveBackRegistered) {
+            return;
+        }
+        try {
+            if (register) {
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                        OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            } else {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
+            }
+            predictiveBackRegistered = register;
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
     }
 
     public static void showAttachMenuBot(LaunchActivity launchActivity, int currentAccount, TLRPC.TL_attachMenuBot attachMenuBot, String startApp, boolean sidemenu) {
@@ -7127,7 +7192,20 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } catch (Exception e) {
             FileLog.e(e);
         }
-        if (Build.VERSION.SDK_INT >= 33) {
+        try {
+            final View decorView = getWindow().getDecorView();
+            if (predictiveBackPreDrawListener != null) {
+                decorView.getViewTreeObserver().removeOnPreDrawListener(predictiveBackPreDrawListener);
+                predictiveBackPreDrawListener = null;
+            }
+            if (predictiveBackFocusListener != null) {
+                decorView.getViewTreeObserver().removeOnWindowFocusChangeListener(predictiveBackFocusListener);
+                predictiveBackFocusListener = null;
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        if (Build.VERSION.SDK_INT >= 33 && predictiveBackRegistered) {
             final OnBackInvokedCallback callback = getBackCallback();
             if (callback != null) {
                 try {
@@ -7136,6 +7214,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     FileLog.e(e);
                 }
             }
+            predictiveBackRegistered = false;
         }
         Bulletin.removeDelegate(frameLayout);
         VideoAds.dropCache();

@@ -468,6 +468,10 @@ public class GroupCallPip implements NotificationCenter.NotificationCenterDelega
         return groupCall && !forceRemoved && (ApplicationLoader.mainInterfaceStopped || !GroupCallActivity.groupCallUiVisible);
     }
 
+    public static boolean isAlertShowing() {
+        return instance != null && instance.showAlert;
+    }
+
     public static boolean onBackPressed() {
         if (instance != null && instance.showAlert) {
             instance.showAlert(false);

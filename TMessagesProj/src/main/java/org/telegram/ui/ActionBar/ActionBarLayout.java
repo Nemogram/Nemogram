@@ -1643,6 +1643,15 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     private boolean predictiveBackHasProgress;
     private float predictiveBackY;
     private boolean predictiveBackLeft;
+
+    public boolean canUseSystemBack() {
+        return fragmentsStack.size() == 1 && !transitionAnimationPreviewMode && !startedTracking
+                && !isTransitionAnimationInProgress() && !predictiveBackInProgress && !inActionMode
+                && !isInPreviewMode() && !storyViewerAttached()
+                && (sheetFragment == null || !sheetFragment.hasShownSheet())
+                && (currentActionBar == null || !currentActionBar.isActionModeShowed() && !currentActionBar.isSearchFieldVisible);
+    }
+
     public boolean onBackStarted(float touchX, float touchY) {
         if (animationInProgress) {
             if (backAnimator != null) {
