@@ -810,7 +810,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
                         if (AndroidUtilities.isTablet()) return;
                         if (actionBarLayout != null) {
-                            actionBarLayout.onBackProgress(fixedProgress);
+                            actionBarLayout.onBackProgress(fixedProgress, backEvent.getTouchY());
                         }
                     }
 

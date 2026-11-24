@@ -1698,7 +1698,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     public void onBackProgress(float t) {
+        onBackProgress(t, predictiveBackY);
+    }
+
+    public void onBackProgress(float t, float touchY) {
         if (!predictiveInput) return;
+        predictiveBackY = touchY;
         final float dx = dp(56) * CubicBezierInterpolator.StandardDecelerate.getInterpolation(t);
         predictiveBackHasProgress = t > 0;
         containerView.setTranslationX(dx);
