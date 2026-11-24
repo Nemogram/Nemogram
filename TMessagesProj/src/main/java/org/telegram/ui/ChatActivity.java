@@ -474,6 +474,7 @@ public class ChatActivity extends BaseFragment implements
     private WallpaperBitmapProvider wallpaperBitmapProvider = new WallpaperBitmapProvider();
 
     private ChatActivityFadeView chatActivityFadeView;
+    private boolean simpleHeaderActionModeActive;
     protected ChatActivityEnterView chatActivityEnterView;
     private ChatActivityEnterTopView chatActivityEnterTopView;
     private ChatReplyContainer replyLayout;
@@ -4387,6 +4388,17 @@ public class ChatActivity extends BaseFragment implements
         }
         actionBar.setOnActionModeFactorChangeListener(() -> {
             checkUi_avatarContainerVisibility();
+            if (managesSimpleHeaderTitle()) {
+                final boolean actionMode = actionBar.getActionModeFactor() > 0f;
+                if (actionMode != simpleHeaderActionModeActive) {
+                    simpleHeaderActionModeActive = actionMode;
+                    if (actionMode) {
+                        clearSimpleHeaderTitle();
+                    } else {
+                        updateSimpleHeader();
+                    }
+                }
+            }
         });
 
         ActionBarMenu menu = actionBar.createMenu();
@@ -20898,8 +20910,21 @@ public class ChatActivity extends BaseFragment implements
         updateTitleIcons();
     }
 
+    private boolean managesSimpleHeaderTitle() {
+        return NemoConfig.simpleChatActionBar && avatarContainer != null && actionBar != null && !isReport() && startLoadFromDate == 0;
+    }
+
+    private void clearSimpleHeaderTitle() {
+        actionBar.setTitle("");
+        actionBar.setSubtitle(null);
+    }
+
     private void updateSimpleHeader() {
-        if (!NemoConfig.simpleChatActionBar || avatarContainer == null || actionBar == null || isReport() || startLoadFromDate != 0) {
+        if (!managesSimpleHeaderTitle()) {
+            return;
+        }
+        if (actionBar.isActionModeShowed()) {
+            clearSimpleHeaderTitle();
             return;
         }
         CharSequence title = avatarContainer.getTitleTextView() != null ? avatarContainer.getTitleTextView().getText() : null;
