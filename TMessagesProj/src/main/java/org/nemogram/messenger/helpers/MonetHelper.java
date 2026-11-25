@@ -160,63 +160,145 @@ public class MonetHelper {
     }
 
     public static int getColor(String rawColor, boolean amoled) {
-        if (rawColor.length() < 4) {
+        if (rawColor == null) {
             return 0;
         }
-        var context = ApplicationLoader.applicationContext;
-        if (rawColor.startsWith("monet")) {
-            var primaryColor = context.getColor(android.R.color.system_accent1_400);
-            if (rawColor.startsWith("monetRed")) {
-                return adaptHue(primaryColor, Color.RED);
-            } else {
+        rawColor = rawColor.trim();
+        if (rawColor.endsWith("h")) {
+            rawColor = rawColor.substring(0, rawColor.length() - 1).trim();
+        }
+        if (rawColor.isEmpty()) {
+            return 0;
+        }
+        try {
+            final Context context = ApplicationLoader.applicationContext;
+            if (rawColor.startsWith("monet")) {
+                final int primaryColor = context.getColor(android.R.color.system_accent1_400);
+                if (rawColor.startsWith("monetRed")) {
+                    return adaptHue(primaryColor, Color.RED);
+                }
                 return adaptHue(primaryColor, Color.GREEN);
             }
-        }
-        String[] parts = rawColor.split("\\.");
-        String colorToken = parts[0];
-        var group = colorToken.charAt(0) == 'a' ? 1 : 2;
-        var palette = Integer.parseInt(colorToken.substring(1, 2));
-        var alphaStart = colorToken.indexOf("_", 3);
-        int shade;
-        int alpha;
-        if (alphaStart > 0) {
-            shade = Integer.parseInt(colorToken.substring(3, alphaStart));
-            alpha = Integer.parseInt(colorToken.substring(alphaStart + 1));
-        } else {
-            shade = Integer.parseInt(colorToken.substring(3));
-            alpha = -1;
-        }
-        if (amoled && group == 2 && palette == 1 && shade == 900) {
-            shade = 1000;
-        }
-        var key = group * 1_0_0000 + palette * 1_0000 + shade;
-        var id = IDS.get(key);
-        if (id == 0) {
+
+            String params = null;
+            final int parenStart = rawColor.indexOf('(');
+            if (parenStart >= 0) {
+                final int parenEnd = rawColor.indexOf(')', parenStart);
+                params = rawColor.substring(parenStart + 1, parenEnd >= 0 ? parenEnd : rawColor.length());
+                rawColor = rawColor.substring(0, parenStart).trim();
+            }
+
+            final String[] parts = rawColor.split("\\.");
+            final String colorToken = parts[0].trim().toLowerCase(Locale.US);
+
+            int color;
+            int alpha = -1;
+            switch (colorToken) {
+                case "mblack":
+                    color = 0xff000000;
+                    break;
+                case "mwhite":
+                    color = 0xffffffff;
+                    break;
+                case "mred200":
+                    color = 0xffef9a9a;
+                    break;
+                case "mred500":
+                    color = 0xfff44336;
+                    break;
+                case "mred800":
+                    color = 0xffc62828;
+                    break;
+                case "mgreen200":
+                    color = 0xffa5d6a7;
+                    break;
+                case "mgreen500":
+                    color = 0xff4caf50;
+                    break;
+                case "mgreen800":
+                    color = 0xff2e7d32;
+                    break;
+                default: {
+                    if (colorToken.length() < 4) {
+                        return 0;
+                    }
+                    final char groupChar = colorToken.charAt(0);
+                    if (groupChar != 'a' && groupChar != 'n') {
+                        return 0;
+                    }
+                    final int group = groupChar == 'a' ? 1 : 2;
+                    final int palette = Integer.parseInt(colorToken.substring(1, 2));
+                    final int alphaStart = colorToken.indexOf('_', 3);
+                    final int shade;
+                    if (alphaStart > 0) {
+                        shade = Integer.parseInt(colorToken.substring(3, alphaStart));
+                        alpha = Integer.parseInt(colorToken.substring(alphaStart + 1));
+                    } else {
+                        shade = Integer.parseInt(colorToken.substring(3));
+                    }
+                    final int actualShade = amoled && group == 2 && palette == 1 && shade == 900 ? 1000 : shade;
+                    final int key = group * 1_0_0000 + palette * 1_0000 + actualShade;
+                    final int id = IDS.get(key);
+                    if (id == 0) {
+                        return 0;
+                    }
+                    color = context.getColor(id);
+                    break;
+                }
+            }
+
+            if (alpha != -1) {
+                color = ColorUtils.setAlphaComponent(color, alpha);
+            }
+            for (int i = 1; i < parts.length; i++) {
+                final String modifier = parts[i].trim().toLowerCase(Locale.US);
+                if (modifier.length() < 2) {
+                    continue;
+                }
+                color = applyModifier(color, modifier.charAt(0), modifier.substring(1));
+            }
+            if (params != null) {
+                String alphaParam = null;
+                for (String param : params.split(",")) {
+                    final int eq = param.indexOf('=');
+                    if (eq <= 0) {
+                        continue;
+                    }
+                    final String type = param.substring(0, eq).trim().toLowerCase(Locale.US);
+                    if (type.length() != 1) {
+                        continue;
+                    }
+                    final String typeValue = param.substring(eq + 1).trim();
+                    if (type.charAt(0) == 'a') {
+                        alphaParam = typeValue;
+                    } else {
+                        color = applyModifier(color, type.charAt(0), typeValue);
+                    }
+                }
+                if (alphaParam != null) {
+                    color = applyModifier(color, 'a', alphaParam);
+                }
+            }
+            return color;
+        } catch (Exception e) {
+            FileLog.e(e);
             return 0;
         }
-        var color = context.getColor(id);
-        if (alpha != -1) {
-            color = ColorUtils.setAlphaComponent(color, alpha);
+    }
+
+    private static int applyModifier(int color, char type, String rawValue) {
+        final int value;
+        try {
+            value = Integer.parseInt(rawValue.trim());
+        } catch (NumberFormatException e) {
+            return color;
         }
-        for (int i = 1; i < parts.length; i++) {
-            String modifier = parts[i].trim().toLowerCase(Locale.US);
-            if (modifier.length() < 2) {
-                continue;
-            }
-            char type = modifier.charAt(0);
-            int value;
-            try {
-                value = Integer.parseInt(modifier.substring(1));
-            } catch (NumberFormatException ignore) {
-                continue;
-            }
-            if (type == 'a') {
-                color = ColorUtils.setAlphaComponent(color, Math.round(255f * value / 100f));
-            } else if (type == 's') {
-                color = ColorUtils.blendARGB(Color.WHITE, color, value / 100f);
-            } else if (type == 'l') {
-                color = ColorUtils.blendARGB(Color.BLACK, color, value / 100f);
-            }
+        if (type == 'a') {
+            return ColorUtils.setAlphaComponent(color, Math.round(255f * value / 100f));
+        } else if (type == 's') {
+            return ColorUtils.blendARGB(Color.WHITE, color, value / 100f);
+        } else if (type == 'l') {
+            return ColorUtils.blendARGB(Color.BLACK, color, value / 100f);
         }
         return color;
     }
