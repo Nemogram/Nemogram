@@ -830,7 +830,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         final float left = selectorWidth / 2f;
         final float right = getMeasuredWidth() - selectorWidth / 2f;
         final float centerY = getMeasuredHeight() / 2f;
-        final float wavelength = AndroidUtilities.dp(20f);
+        final float wavelength = AndroidUtilities.dp(40f);
         final float waveThickness = AndroidUtilities.dp(4f);
         final float trackThickness = AndroidUtilities.dp(lineWidthDp);
         final float thumbWidth = AndroidUtilities.dp(4f);
@@ -842,7 +842,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         lastWaveFrameTime = now;
 
         if (dt > 0 && waveActive) {
-            wavePhase += AndroidUtilities.dp(10f) * dt / 1000f;
+            wavePhase += AndroidUtilities.dp(8f) * dt / 1000f;
             if (wavePhase > wavelength) {
                 wavePhase %= wavelength;
             }
@@ -856,25 +856,39 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                 waveAmplitudeFactor = targetAmplitude;
             }
         }
-        final float amplitude = AndroidUtilities.dp(3f) * waveAmplitudeFactor;
+        final float amplitude = AndroidUtilities.dp(2.5f) * waveAmplitudeFactor;
 
         final float activeEnd = thumbC - thumbWidth / 2f;
         final float inactiveStart = thumbC + thumbWidth / 2f;
 
         if (inactiveStart < right) {
-            innerPaint1.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_player_progressBackground), 0x80));
             final float top = centerY - trackThickness / 2f;
             final float bottom = centerY + trackThickness / 2f;
-            rect.set(inactiveStart, top, right, bottom);
             final float radius = trackThickness / 2f;
-            canvas.drawRoundRect(rect, radius, radius, innerPaint1);
+            wavePaint.setStrokeWidth(trackThickness);
+            wavePaint.setStrokeCap(Paint.Cap.BUTT);
+            wavePaint.setStyle(Paint.Style.STROKE);
+            wavePaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_player_progressBackground), 0x80));
+            canvas.drawLine(inactiveStart, centerY, right - radius, centerY, wavePaint);
+            wavePaint.setStyle(Paint.Style.FILL);
+            rect.set(right - radius * 2f, top, right, bottom);
+            canvas.drawArc(rect, -90f, 180f, true, wavePaint);
 
             if (bufferedProgress > 0) {
                 float bufferedEnd = Math.min(right, left + bufferedProgress * (right - left));
                 if (bufferedEnd > inactiveStart) {
-                    innerPaint1.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_player_progressCachedBackground), 0x66));
-                    rect.set(inactiveStart, top, bufferedEnd, bottom);
-                    canvas.drawRoundRect(rect, radius, radius, innerPaint1);
+                    wavePaint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(getThemedColor(Theme.key_player_progressCachedBackground), 0x66));
+                    final float capCenter = bufferedEnd - radius;
+                    if (capCenter > inactiveStart) {
+                        wavePaint.setStyle(Paint.Style.STROKE);
+                        canvas.drawLine(inactiveStart, centerY, capCenter, centerY, wavePaint);
+                        wavePaint.setStyle(Paint.Style.FILL);
+                        rect.set(capCenter - radius, top, capCenter + radius, bottom);
+                        canvas.drawArc(rect, -90f, 180f, true, wavePaint);
+                    } else {
+                        wavePaint.setStyle(Paint.Style.FILL);
+                        canvas.drawRect(inactiveStart, top, bufferedEnd, bottom, wavePaint);
+                    }
                 }
             }
         }
