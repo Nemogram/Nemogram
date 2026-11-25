@@ -2363,6 +2363,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public void setupLegacyChatBlurBackground(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
         resetGlassDecor();
+        glassFactory = factory;
+        glassColorProvider = colorProvider;
         legacyChatGlassDrawable = factory.create(this)
             .setColorProvider(colorProvider)
             .setRadius(0)
