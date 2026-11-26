@@ -14,6 +14,7 @@ import androidx.core.content.FileProvider;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -321,16 +322,22 @@ public class ExportSettingsDialog extends BottomSheet {
     }
 
     private void shareFile(File file) {
-        Uri uri = FileProvider.getUriForFile(
-                ApplicationLoader.applicationContext,
-                ApplicationLoader.applicationContext.getPackageName() + ".provider",
-                file);
-        Intent intent = new Intent(Intent.ACTION_SEND);
-        intent.setType("application/zip");
-        intent.putExtra(Intent.EXTRA_STREAM, uri);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        getContext().startActivity(Intent.createChooser(intent,
-                LocaleController.getString(R.string.ExportChat)));
+        try {
+            Uri uri = FileProvider.getUriForFile(
+                    ApplicationLoader.applicationContext,
+                    ApplicationLoader.applicationContext.getPackageName() + ".provider",
+                    file);
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("application/zip");
+            intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(intent,
+                    LocaleController.getString(R.string.ExportChat));
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ApplicationLoader.applicationContext.startActivity(chooser);
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
     }
 
     private interface PickerCallback {
