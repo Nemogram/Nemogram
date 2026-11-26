@@ -29,6 +29,7 @@ public class ChatExportManager {
     private static final int[] RETRY_DELAYS_MS = {5_000, 15_000, 30_000};
     private static ChatExportManager instance;
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
+    private final AtomicBoolean running = new AtomicBoolean(false);
 
     public static ChatExportManager getInstance() {
         if (instance == null) instance = new ChatExportManager();
@@ -53,166 +54,182 @@ public class ChatExportManager {
         return "Unknown";
     }
 
-    public void startExport(long dialogId, ExportSettings settings, ExportListener listener) {
+    public boolean isRunning() {
+        return running.get();
+    }
+
+    public boolean startExport(long dialogId, ExportSettings settings, ExportListener listener) {
+        if (!running.compareAndSet(false, true)) {
+            return false;
+        }
         cancelled.set(false);
         int account = UserConfig.selectedAccount;
 
         final ExecutorService exportExecutor = Executors.newSingleThreadExecutor();
         final ExecutorService downloadExecutor = Executors.newFixedThreadPool(MAX_PARALLEL_DOWNLOADS);
 
-        exportExecutor.submit(() -> {
-            try {
-                File exportDir = new File(AndroidUtilities.getCacheDir(), "export_" + dialogId);
-                deleteDir(exportDir);
-                exportDir.mkdirs();
+        try {
+            exportExecutor.submit(() -> {
+                try {
+                    File exportDir = new File(AndroidUtilities.getCacheDir(), "export_" + dialogId);
+                    deleteDir(exportDir);
+                    exportDir.mkdirs();
 
-                ExportWriter writer = settings.format == ExportSettings.Format.HTML
-                        ? new HtmlExportWriter(exportDir, account)
-                        : new JsonExportWriter(exportDir);
+                    ExportWriter writer = settings.format == ExportSettings.Format.HTML
+                            ? new HtmlExportWriter(exportDir, account)
+                            : new JsonExportWriter(exportDir);
 
-                String title = resolveTitle(account, dialogId);
-                writer.begin(title);
+                    String title = resolveTitle(account, dialogId);
+                    writer.begin(title);
 
-                int offsetId = 0;
-                int total = 0;
-                long mediaBytesUsed = 0L;
+                    int offsetId = 0;
+                    int total = 0;
+                    long mediaBytesUsed = 0L;
 
-                outer:
-                while (!cancelled.get()) {
-                    ArrayList<MessageObject> page;
-                    try {
-                        page = loadPage(account, dialogId, offsetId);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        cancelled.set(true);
-                        break;
-                    }
-                    if (cancelled.get()) break;
-                    if (page == null) throw new IOException(
-                            "Failed to load messages after " + (RETRY_DELAYS_MS.length + 1) +
-                                    " attempts (flood wait or no network)");
-                    if (page.isEmpty()) break;
-
-                    File[] mediaFiles = new File[page.size()];
-                    long[] mediaSizes = new long[page.size()];
-                    CountDownLatch pageLatch = new CountDownLatch(page.size());
-
-                    for (int i = 0; i < page.size(); i++) {
-                        final int idx = i;
-                        final MessageObject msg = page.get(i);
-
-                        boolean shouldDownload =
-                                (settings.includePhotos && msg.isPhoto()) ||
-                                        (settings.includeVideos && msg.isVideo()) ||
-                                        (settings.includeFiles && msg.isDocument() && !msg.isMusic() && !msg.isVoice()) ||
-                                        (settings.includeVoice && (msg.isVoice() || msg.isRoundVideo())) ||
-                                        (settings.includeMusic && msg.isMusic());
-
-                        if (!shouldDownload) {
-                            pageLatch.countDown();
-                            continue;
+                    outer:
+                    while (!cancelled.get()) {
+                        ArrayList<MessageObject> page;
+                        try {
+                            page = loadPage(account, dialogId, offsetId);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            cancelled.set(true);
+                            break;
                         }
+                        if (cancelled.get()) break;
+                        if (page == null) throw new IOException(
+                                "Failed to load messages after " + (RETRY_DELAYS_MS.length + 1) +
+                                        " attempts (flood wait or no network)");
+                        if (page.isEmpty()) break;
 
-                        long mediaSize = getMediaSize(msg);
-                        if (settings.maxMediaBytes > 0 && mediaBytesUsed + mediaSize > settings.maxMediaBytes) {
-                            pageLatch.countDown();
-                            continue;
+                        File[] mediaFiles = new File[page.size()];
+                        long[] mediaSizes = new long[page.size()];
+                        CountDownLatch pageLatch = new CountDownLatch(page.size());
+
+                        for (int i = 0; i < page.size(); i++) {
+                            final int idx = i;
+                            final MessageObject msg = page.get(i);
+
+                            boolean shouldDownload =
+                                    (settings.includePhotos && msg.isPhoto()) ||
+                                            (settings.includeVideos && msg.isVideo()) ||
+                                            (settings.includeFiles && msg.isDocument() && !msg.isMusic() && !msg.isVoice()) ||
+                                            (settings.includeVoice && (msg.isVoice() || msg.isRoundVideo())) ||
+                                            (settings.includeMusic && msg.isMusic());
+
+                            if (!shouldDownload) {
+                                pageLatch.countDown();
+                                continue;
+                            }
+
+                            long mediaSize = getMediaSize(msg);
+                            if (settings.maxMediaBytes > 0 && mediaBytesUsed + mediaSize > settings.maxMediaBytes) {
+                                pageLatch.countDown();
+                                continue;
+                            }
+                            mediaBytesUsed += mediaSize;
+                            mediaSizes[idx] = mediaSize;
+
+                            try {
+                                downloadExecutor.submit(() -> {
+                                    try {
+                                        mediaFiles[idx] = downloadMediaSync(account, msg);
+                                    } finally {
+                                        pageLatch.countDown();
+                                    }
+                                });
+                            } catch (Exception submitEx) {
+                                mediaBytesUsed -= mediaSize;
+                                pageLatch.countDown();
+                            }
                         }
-                        mediaBytesUsed += mediaSize;
-                        mediaSizes[idx] = mediaSize;
 
                         try {
-                            downloadExecutor.submit(() -> {
-                                try {
-                                    mediaFiles[idx] = downloadMediaSync(account, msg);
-                                } finally {
-                                    pageLatch.countDown();
-                                }
-                            });
-                        } catch (Exception submitEx) {
-                            mediaBytesUsed -= mediaSize;
-                            pageLatch.countDown();
+                            pageLatch.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            cancelled.set(true);
+                            break;
                         }
-                    }
+                        if (cancelled.get()) break;
 
-                    try {
-                        pageLatch.await();
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        cancelled.set(true);
-                        break;
-                    }
-                    if (cancelled.get()) break;
-
-                    if (writer instanceof HtmlExportWriter) {
-                        Set<Long> customIds = new HashSet<>();
-                        for (MessageObject msg : page) {
-                            TLRPC.TL_messageReactions r = msg.messageOwner.reactions;
-                            if (r == null) continue;
-                            for (TLRPC.ReactionCount rc : r.results) {
-                                if (rc.reaction instanceof TLRPC.TL_reactionCustomEmoji) {
-                                    customIds.add(((TLRPC.TL_reactionCustomEmoji) rc.reaction).document_id);
+                        if (writer instanceof HtmlExportWriter) {
+                            Set<Long> customIds = new HashSet<>();
+                            for (MessageObject msg : page) {
+                                TLRPC.TL_messageReactions r = msg.messageOwner.reactions;
+                                if (r == null) continue;
+                                for (TLRPC.ReactionCount rc : r.results) {
+                                    if (rc.reaction instanceof TLRPC.TL_reactionCustomEmoji) {
+                                        customIds.add(((TLRPC.TL_reactionCustomEmoji) rc.reaction).document_id);
+                                    }
                                 }
                             }
-                        }
-                        if (!customIds.isEmpty()) {
-                            ((HtmlExportWriter) writer).resolveCustomEmoji(customIds);
-                        }
-                    }
-
-                    for (int i = 0; i < page.size(); i++) {
-                        if (cancelled.get()) break outer;
-
-                        MessageObject msg = page.get(i);
-                        File media = mediaFiles[i];
-                        long reserved = mediaSizes[i];
-
-                        if (media != null && media.exists()) {
-                            mediaBytesUsed += media.length() - reserved;
-                            if (settings.maxMediaBytes > 0 && mediaBytesUsed > settings.maxMediaBytes) {
-                                mediaBytesUsed -= media.length();
-                                media = null;
+                            if (!customIds.isEmpty()) {
+                                ((HtmlExportWriter) writer).resolveCustomEmoji(customIds);
                             }
-                        } else {
-                            mediaBytesUsed -= reserved;
                         }
 
-                        writer.writeMessage(msg, media);
-                        total++;
+                        for (int i = 0; i < page.size(); i++) {
+                            if (cancelled.get()) break outer;
 
-                        if (settings.maxMessages > 0 && total >= settings.maxMessages) {
-                            break outer;
+                            MessageObject msg = page.get(i);
+                            File media = mediaFiles[i];
+                            long reserved = mediaSizes[i];
+
+                            if (media != null && media.exists()) {
+                                mediaBytesUsed += media.length() - reserved;
+                                if (settings.maxMediaBytes > 0 && mediaBytesUsed > settings.maxMediaBytes) {
+                                    mediaBytesUsed -= media.length();
+                                    media = null;
+                                }
+                            } else {
+                                mediaBytesUsed -= reserved;
+                            }
+
+                            writer.writeMessage(msg, media);
+                            total++;
+
+                            if (settings.maxMessages > 0 && total >= settings.maxMessages) {
+                                break outer;
+                            }
                         }
+
+                        int finalTotal = total;
+                        AndroidUtilities.runOnUIThread(() -> listener.onProgress(finalTotal));
+
+                        offsetId = page.get(page.size() - 1).getId();
+                        if (page.size() < 100) break;
                     }
 
-                    int finalTotal = total;
-                    AndroidUtilities.runOnUIThread(() -> listener.onProgress(finalTotal));
+                    writer.end();
 
-                    offsetId = page.get(page.size() - 1).getId();
-                    if (page.size() < 100) break;
+                    if (cancelled.get()) {
+                        AndroidUtilities.runOnUIThread(listener::onCancelled);
+                        return;
+                    }
+
+                    File zip = zipExportDir(exportDir, title);
+                    AndroidUtilities.runOnUIThread(() -> listener.onDone(zip));
+
+                } catch (Exception e) {
+                    if (cancelled.get()) {
+                        AndroidUtilities.runOnUIThread(listener::onCancelled);
+                    } else {
+                        AndroidUtilities.runOnUIThread(() -> listener.onError(e));
+                    }
+                } finally {
+                    downloadExecutor.shutdownNow();
+                    exportExecutor.shutdown();
+                    running.set(false);
                 }
-
-                writer.end();
-
-                if (cancelled.get()) {
-                    AndroidUtilities.runOnUIThread(listener::onCancelled);
-                    return;
-                }
-
-                File zip = zipExportDir(exportDir, title);
-                AndroidUtilities.runOnUIThread(() -> listener.onDone(zip));
-
-            } catch (Exception e) {
-                if (cancelled.get()) {
-                    AndroidUtilities.runOnUIThread(listener::onCancelled);
-                } else {
-                    AndroidUtilities.runOnUIThread(() -> listener.onError(e));
-                }
-            } finally {
-                downloadExecutor.shutdownNow();
-                exportExecutor.shutdown();
-            }
-        });
+            });
+        } catch (Throwable e) {
+            downloadExecutor.shutdownNow();
+            exportExecutor.shutdownNow();
+            running.set(false);
+            return false;
+        }
+        return true;
     }
 
     private long getMediaSize(MessageObject msg) {

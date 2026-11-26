@@ -244,6 +244,7 @@
     <string name="ExportChatProgress">Exported: %1$d messages</string>
     <string name="ExportChatPreparing">Preparing...</string>
     <string name="ExportChatCancelling">Cancelling...</string>
+    <string name="ExportChatAlreadyRunning">Export is already running</string>
     <string name="ExportChatError">Error: %1$s</string>
     <string name="ExportChatInclude">Include in export</string>
     <string name="ExportChatPhotos">Photos</string>

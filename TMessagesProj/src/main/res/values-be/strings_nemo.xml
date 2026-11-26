@@ -218,6 +218,7 @@
     <string name="ExportChatProgress">Экспартавана: %1$d паведамленняў</string>
     <string name="ExportChatPreparing">Падрыхтоўка...</string>
     <string name="ExportChatCancelling">Адмена...</string>
+    <string name="ExportChatAlreadyRunning">Экспорт ужо выконваецца</string>
     <string name="ExportChatError">Памылка: %1$s</string>
     <string name="ExportChatInclude">Уключыць у экспарт</string>
     <string name="ExportChatPhotos">Фота</string>

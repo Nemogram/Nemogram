@@ -252,6 +252,13 @@ public class ExportSettingsDialog extends BottomSheet {
     }
 
     private void startExport() {
+        final ChatExportManager manager = ChatExportManager.getInstance();
+        if (manager.isRunning()) {
+            Toast.makeText(getContext(),
+                    LocaleController.getString(R.string.ExportChatAlreadyRunning),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
         exporting = true;
         progressLayout.setVisibility(View.VISIBLE);
         progressText.setText(LocaleController.getString(R.string.ExportChatPreparing));
@@ -262,7 +269,7 @@ public class ExportSettingsDialog extends BottomSheet {
         setCanDismissWithSwipe(false);
         setCancelable(false);
 
-        ChatExportManager.getInstance().startExport(dialogId, settings,
+        boolean started = manager.startExport(dialogId, settings,
                 new ChatExportManager.ExportListener() {
                     @Override
                     public void onProgress(int count) {
@@ -290,6 +297,9 @@ public class ExportSettingsDialog extends BottomSheet {
                         resetUi();
                     }
                 });
+        if (!started) {
+            resetUi();
+        }
     }
 
     private void cancelExport() {
