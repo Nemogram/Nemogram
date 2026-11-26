@@ -137,7 +137,7 @@ public class ChatExportManager {
                         }
                     }
 
-                    pageLatch.await(120, TimeUnit.SECONDS);
+                    pageLatch.await();
 
                     // resolve custom emoji alt-text for reactions before writing
                     if (writer instanceof HtmlExportWriter) {
@@ -294,6 +294,8 @@ public class ChatExportManager {
     }
 
     private File downloadMediaSync(int account, MessageObject msg) {
+        if (cancelled.get()) return null;
+
         File local = FileLoader.getInstance(account).getPathToMessage(msg.messageOwner);
         if (local != null && local.exists()) return local;
 
@@ -308,15 +310,19 @@ public class ChatExportManager {
         if (expectedFileName == null) return null;
 
         final File[] result = {null};
-        CountDownLatch latch = new CountDownLatch(1);
+        final CountDownLatch latch = new CountDownLatch(1);
+        final NotificationCenter.NotificationCenterDelegate[] observerRef = new NotificationCenter.NotificationCenterDelegate[1];
 
         AndroidUtilities.runOnUIThread(() -> {
-            // register the observer before calling loadFile
+            if (cancelled.get()) {
+                latch.countDown();
+                return;
+            }
             NotificationCenter.NotificationCenterDelegate observer =
                     new NotificationCenter.NotificationCenterDelegate() {
                         @Override
                         public void didReceivedNotification(int id, int acc, Object... args) {
-                            if (!(args[0] instanceof String fileName)) return;
+                            if (args.length == 0 || !(args[0] instanceof String fileName)) return;
                             if (!expectedFileName.equals(fileName)) return;
 
                             NotificationCenter.getInstance(account).removeObserver(this, NotificationCenter.fileLoaded);
@@ -333,11 +339,10 @@ public class ChatExportManager {
                             latch.countDown();
                         }
                     };
-
+            observerRef[0] = observer;
             NotificationCenter.getInstance(account).addObserver(observer, NotificationCenter.fileLoaded);
             NotificationCenter.getInstance(account).addObserver(observer, NotificationCenter.fileLoadFailed);
 
-            // recheck the file after registering observer
             File alreadyLoaded = FileLoader.getInstance(account).getPathToMessage(msg.messageOwner);
             if (alreadyLoaded != null && alreadyLoaded.exists()) {
                 NotificationCenter.getInstance(account).removeObserver(observer, NotificationCenter.fileLoaded);
@@ -371,10 +376,20 @@ public class ChatExportManager {
         });
 
         try {
-            latch.await(30, TimeUnit.SECONDS);
+            while (!cancelled.get() && !latch.await(500, TimeUnit.MILLISECONDS)) {
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+
+        AndroidUtilities.runOnUIThread(() -> {
+            final NotificationCenter.NotificationCenterDelegate observer = observerRef[0];
+            if (observer != null) {
+                NotificationCenter.getInstance(account).removeObserver(observer, NotificationCenter.fileLoaded);
+                NotificationCenter.getInstance(account).removeObserver(observer, NotificationCenter.fileLoadFailed);
+            }
+        });
+
         return result[0];
     }
 
