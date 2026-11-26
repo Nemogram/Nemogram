@@ -242,6 +242,8 @@
     <string name="ExportChatPreparing">Подготовка…</string>
     <string name="ExportChatCancelling">Отмена…</string>
     <string name="ExportChatAlreadyRunning">Экспорт уже выполняется</string>
+    <string name="ExportChatNotificationTitle">Экспорт чата</string>
+    <string name="ExportChatNotificationProgress">Экспортировано сообщений: %1$d</string>
     <string name="ExportChatError">Ошибка: %1$s</string>
     <string name="ExportChatInclude">Включить в экспорт</string>
     <string name="ExportChatPhotos">Фото</string>

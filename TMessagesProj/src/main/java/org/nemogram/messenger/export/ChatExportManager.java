@@ -1,6 +1,9 @@
 package org.nemogram.messenger.export;
 
+import android.content.Context;
+
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.MessageObject;
@@ -63,10 +66,12 @@ public class ChatExportManager {
             return false;
         }
         cancelled.set(false);
-        int account = UserConfig.selectedAccount;
 
+        final int account = UserConfig.selectedAccount;
+        final Context context = ApplicationLoader.applicationContext;
         final ExecutorService exportExecutor = Executors.newSingleThreadExecutor();
         final ExecutorService downloadExecutor = Executors.newFixedThreadPool(MAX_PARALLEL_DOWNLOADS);
+        ExportForegroundService.start(context);
 
         try {
             exportExecutor.submit(() -> {
@@ -138,7 +143,7 @@ public class ChatExportManager {
                                         pageLatch.countDown();
                                     }
                                 });
-                            } catch (Exception submitEx) {
+                            } catch (Exception e) {
                                 mediaBytesUsed -= mediaSize;
                                 pageLatch.countDown();
                             }
@@ -195,7 +200,10 @@ public class ChatExportManager {
                         }
 
                         int finalTotal = total;
-                        AndroidUtilities.runOnUIThread(() -> listener.onProgress(finalTotal));
+                        AndroidUtilities.runOnUIThread(() -> {
+                            listener.onProgress(finalTotal);
+                            ExportForegroundService.updateProgress(context, finalTotal);
+                        });
 
                         offsetId = page.get(page.size() - 1).getId();
                         if (page.size() < 100) break;
@@ -221,12 +229,14 @@ public class ChatExportManager {
                     downloadExecutor.shutdownNow();
                     exportExecutor.shutdown();
                     running.set(false);
+                    ExportForegroundService.stop(context);
                 }
             });
         } catch (Throwable e) {
             downloadExecutor.shutdownNow();
             exportExecutor.shutdownNow();
             running.set(false);
+            ExportForegroundService.stop(context);
             return false;
         }
         return true;

@@ -460,6 +460,12 @@
             android:foregroundServiceType="dataSync"
         />
         <service
+            android:name="org.nemogram.messenger.export.ExportForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+        />
+        <service
             android:name=".LocationSharingService"
             android:enabled="true"
             android:exported="true"
