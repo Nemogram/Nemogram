@@ -91,6 +91,7 @@ public class ChatExportManager {
                     if (page.isEmpty()) break;
 
                     File[] mediaFiles = new File[page.size()];
+                    long[] mediaSizes = new long[page.size()];
                     CountDownLatch pageLatch = new CountDownLatch(page.size());
 
                     for (int i = 0; i < page.size(); i++) {
@@ -109,10 +110,14 @@ public class ChatExportManager {
                             continue;
                         }
 
-                        if (settings.maxMediaBytes > 0 && mediaBytesUsed >= settings.maxMediaBytes) {
+                        long mediaSize = getMediaSize(msg);
+                        if (settings.maxMediaBytes > 0 && mediaBytesUsed + mediaSize > settings.maxMediaBytes) {
                             pageLatch.countDown();
                             continue;
                         }
+                        mediaBytesUsed += mediaSize;
+                        mediaSizes[idx] = mediaSize;
+
                         try {
                             downloadExecutor.submit(() -> {
                                 try {
@@ -122,6 +127,7 @@ public class ChatExportManager {
                                 }
                             });
                         } catch (Exception submitEx) {
+                            mediaBytesUsed -= mediaSize;
                             pageLatch.countDown();
                         }
                     }
@@ -150,12 +156,16 @@ public class ChatExportManager {
 
                         MessageObject msg = page.get(i);
                         File media = mediaFiles[i];
+                        long reserved = mediaSizes[i];
 
                         if (media != null && media.exists()) {
-                            mediaBytesUsed += media.length();
+                            mediaBytesUsed += media.length() - reserved;
                             if (settings.maxMediaBytes > 0 && mediaBytesUsed > settings.maxMediaBytes) {
+                                mediaBytesUsed -= media.length();
                                 media = null;
                             }
+                        } else {
+                            mediaBytesUsed -= reserved;
                         }
 
                         writer.writeMessage(msg, media);
@@ -186,6 +196,15 @@ public class ChatExportManager {
                 AndroidUtilities.runOnUIThread(() -> listener.onError(e));
             }
         });
+    }
+
+    private long getMediaSize(MessageObject msg) {
+        if (msg.isPhoto()) {
+            TLRPC.PhotoSize photoSize = FileLoader.getClosestPhotoSizeWithSize(msg.photoThumbs, 1280);
+            return photoSize != null ? Math.max(0, photoSize.size) : 0;
+        }
+        TLRPC.Document doc = msg.getDocument();
+        return doc != null ? Math.max(0, doc.size) : 0;
     }
 
     private String resolveTitle(int account, long dialogId) {
