@@ -11,6 +11,7 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
@@ -83,9 +84,11 @@ public class ChatExportManager {
                         page = loadPage(account, dialogId, offsetId);
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
+                        cancelled.set(true);
                         break;
                     }
-                    if (page == null) throw new java.io.IOException(
+                    if (cancelled.get()) break;
+                    if (page == null) throw new IOException(
                             "Failed to load messages after " + (RETRY_DELAYS_MS.length + 1) +
                                     " attempts (flood wait or no network)");
                     if (page.isEmpty()) break;
@@ -132,9 +135,15 @@ public class ChatExportManager {
                         }
                     }
 
-                    pageLatch.await();
+                    try {
+                        pageLatch.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        cancelled.set(true);
+                        break;
+                    }
+                    if (cancelled.get()) break;
 
-                    // resolve custom emoji alt-text for reactions before writing
                     if (writer instanceof HtmlExportWriter) {
                         Set<Long> customIds = new HashSet<>();
                         for (MessageObject msg : page) {
@@ -184,16 +193,24 @@ public class ChatExportManager {
                 }
 
                 writer.end();
-                downloadExecutor.shutdown();
-                exportExecutor.shutdown();
+
+                if (cancelled.get()) {
+                    AndroidUtilities.runOnUIThread(listener::onCancelled);
+                    return;
+                }
 
                 File zip = zipExportDir(exportDir, title);
                 AndroidUtilities.runOnUIThread(() -> listener.onDone(zip));
 
             } catch (Exception e) {
-                downloadExecutor.shutdown();
+                if (cancelled.get()) {
+                    AndroidUtilities.runOnUIThread(listener::onCancelled);
+                } else {
+                    AndroidUtilities.runOnUIThread(() -> listener.onError(e));
+                }
+            } finally {
+                downloadExecutor.shutdownNow();
                 exportExecutor.shutdown();
-                AndroidUtilities.runOnUIThread(() -> listener.onError(e));
             }
         });
     }
@@ -250,22 +267,29 @@ public class ChatExportManager {
         }
     }
 
-    // returns null only if all attempts have been exhausted
     private ArrayList<MessageObject> loadPage(int account, long dialogId, int offsetId) throws InterruptedException {
         for (int attempt = 0; ; attempt++) {
             ArrayList<MessageObject> result = loadPageOnce(account, dialogId, offsetId);
-            if (result != null) return result; // успех
+            if (result != null) return result;
 
-            if (attempt >= RETRY_DELAYS_MS.length) return null;
+            if (cancelled.get() || attempt >= RETRY_DELAYS_MS.length) return null;
 
             int delay = RETRY_DELAYS_MS[attempt];
             android.util.Log.w("ChatExport",
                     "loadPage failed, retry " + (attempt + 1) + "/" + RETRY_DELAYS_MS.length +
                             " after " + (delay / 1000) + "s");
-            Thread.sleep(delay);
-
-            if (cancelled.get()) return null;
+            if (!sleepWhileNotCancelled(delay)) return null;
         }
+    }
+
+    private boolean sleepWhileNotCancelled(long delayMs) throws InterruptedException {
+        final long end = System.currentTimeMillis() + delayMs;
+        while (!cancelled.get()) {
+            final long remaining = end - System.currentTimeMillis();
+            if (remaining <= 0) return true;
+            Thread.sleep(Math.min(250, remaining));
+        }
+        return false;
     }
 
     private ArrayList<MessageObject> loadPageOnce(int account, long dialogId, int offsetId) {
@@ -273,6 +297,10 @@ public class ChatExportManager {
         CountDownLatch latch = new CountDownLatch(1);
 
         AndroidUtilities.runOnUIThread(() -> {
+            if (cancelled.get()) {
+                latch.countDown();
+                return;
+            }
             TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
             req.peer = MessagesController.getInstance(account).getInputPeer(dialogId);
             req.limit = 100;
@@ -294,8 +322,13 @@ public class ChatExportManager {
             });
         });
 
+        final long deadline = System.currentTimeMillis() + 30_000;
         try {
-            if (!latch.await(30, TimeUnit.SECONDS)) return null; // таймаут
+            while (!cancelled.get()) {
+                final long remaining = deadline - System.currentTimeMillis();
+                if (remaining <= 0) return null;
+                if (latch.await(Math.min(500, remaining), TimeUnit.MILLISECONDS)) break;
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return null;
@@ -425,5 +458,7 @@ public class ChatExportManager {
         void onDone(File outputFile);
 
         void onError(Exception e);
+
+        void onCancelled();
     }
 }

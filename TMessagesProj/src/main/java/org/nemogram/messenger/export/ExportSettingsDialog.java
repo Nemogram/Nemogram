@@ -129,7 +129,13 @@ public class ExportSettingsDialog extends BottomSheet {
                 Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider),
                 Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider)
         ));
-        startBtn.setOnClickListener(v -> startExport());
+        startBtn.setOnClickListener(v -> {
+            if (exporting) {
+                cancelExport();
+            } else {
+                startExport();
+            }
+        });
         root.addView(startBtn, LayoutHelper.createLinear(
                 LayoutHelper.MATCH_PARENT, 48,
                 android.view.Gravity.BOTTOM,
@@ -249,9 +255,12 @@ public class ExportSettingsDialog extends BottomSheet {
         exporting = true;
         progressLayout.setVisibility(View.VISIBLE);
         progressText.setText(LocaleController.getString(R.string.ExportChatPreparing));
-        startBtn.setEnabled(false);
-        startBtn.setAlpha(0.5f);
+        startBtn.setText(LocaleController.getString(R.string.Cancel));
+        startBtn.setEnabled(true);
+        startBtn.setAlpha(1f);
         listView.setAlpha(0.5f);
+        setCanDismissWithSwipe(false);
+        setCancelable(false);
 
         ChatExportManager.getInstance().startExport(dialogId, settings,
                 new ChatExportManager.ExportListener() {
@@ -269,17 +278,36 @@ public class ExportSettingsDialog extends BottomSheet {
 
                     @Override
                     public void onError(Exception e) {
-                        exporting = false;
-                        progressLayout.setVisibility(View.GONE);
-                        startBtn.setEnabled(true);
-                        startBtn.setAlpha(1f);
-                        listView.setAlpha(1f);
+                        resetUi();
                         Toast.makeText(getContext(),
                                 LocaleController.formatString(R.string.ExportChatError,
                                         e.getMessage()),
                                 Toast.LENGTH_LONG).show();
                     }
+
+                    @Override
+                    public void onCancelled() {
+                        resetUi();
+                    }
                 });
+    }
+
+    private void cancelExport() {
+        ChatExportManager.getInstance().cancel();
+        startBtn.setEnabled(false);
+        startBtn.setAlpha(0.5f);
+        progressText.setText(LocaleController.getString(R.string.ExportChatCancelling));
+    }
+
+    private void resetUi() {
+        exporting = false;
+        progressLayout.setVisibility(View.GONE);
+        startBtn.setText(LocaleController.getString(R.string.ExportChatStart));
+        startBtn.setEnabled(true);
+        startBtn.setAlpha(1f);
+        listView.setAlpha(1f);
+        setCanDismissWithSwipe(true);
+        setCancelable(true);
     }
 
     private void shareFile(File file) {
