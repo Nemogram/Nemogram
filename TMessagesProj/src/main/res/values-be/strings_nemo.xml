@@ -275,8 +275,6 @@
     <string name="StickersAndGifs">Стыкеры і GIF</string>
     <string name="ReplyWithTimecode">Адказаць з таймкодам</string>
     <string name="SendWithSpoiler">Адправіць са спойлерам</string>
-    <string name="HighRoundVideoBitrate">Відэапаведамленні высокай якасці</string>
-    <string name="HighRoundVideoBitrateDesc">Запісваць круглыя відэапаведамленні з бітрэйтам 4000 кбіт/с і 640x640 замест стандартнай якасці</string>
     <string name="PgpSettings">OpenPGP</string>
     <string name="PgpSettingsAbout">Nemogram ніколі не бачыць і не захоўвае ваш прыватны ключ. Усе крыптаграфічныя аперацыі выконвае асобная праграма — пастаўшчык OpenPGP (напрыклад, OpenKeychain), якую вы ўсталёўваеце і наладжваеце самі.</string>
     <string name="PgpProvider">Пастаўшчык OpenPGP</string>

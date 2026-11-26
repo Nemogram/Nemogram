@@ -509,16 +509,10 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private int internalPaddingBottom;
 
     private int getRoundVideoBitrate() {
-        if (NemoConfig.highRoundVideoBitrate) {
-            return 4000 * 1024;
-        }
         return MessagesController.getInstance(currentAccount).roundVideoBitrate * 1024;
     }
 
     private int getRoundVideoResolution() {
-        if (NemoConfig.highRoundVideoBitrate) {
-            return 640;
-        }
         return MessagesController.getInstance(currentAccount).roundVideoSize;
     }
 

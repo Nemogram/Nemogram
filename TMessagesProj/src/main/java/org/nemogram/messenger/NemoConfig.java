@@ -166,7 +166,6 @@ public class NemoConfig {
     public static boolean hideSearchBarPlaceholder = false;
     public static String searchBarPlaceholder = "";
     public static boolean moreHapticFeedbacks = false;
-    public static boolean highRoundVideoBitrate = true;
     public static boolean md3SectionsStyle = false;
     public static int controlsStyle = CONTROLS_STYLE_DEFAULT;
 
@@ -313,7 +312,6 @@ public class NemoConfig {
             hideSearchBarPlaceholder = preferences.getBoolean("hideSearchBarPlaceholder", false);
             searchBarPlaceholder = preferences.getString("searchBarPlaceholder", "");
             moreHapticFeedbacks = preferences.getBoolean("moreHapticFeedbacks", true);
-            highRoundVideoBitrate = preferences.getBoolean("highRoundVideoBitrate", true);
             md3SectionsStyle = preferences.getBoolean("md3SectionsStyle", false);
             int savedControlsStyle = preferences.getInt("controlsStyle", CONTROLS_STYLE_DEFAULT);
             controlsStyle = savedControlsStyle == CONTROLS_STYLE_MD3 ? CONTROLS_STYLE_MD3 : CONTROLS_STYLE_DEFAULT;
@@ -1256,12 +1254,6 @@ public class NemoConfig {
         SharedPreferences.Editor editor = preferences.edit();
         editor.putBoolean("moreHapticFeedbacks", moreHapticFeedbacks);
         editor.apply();
-    }
-
-    public static void toggleHighRoundVideoBitrate() {
-        highRoundVideoBitrate = !highRoundVideoBitrate;
-        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nemoconfig", Activity.MODE_PRIVATE);
-        preferences.edit().putBoolean("highRoundVideoBitrate", highRoundVideoBitrate).apply();
     }
 
     public static void toggleMd3SectionsStyle() {
