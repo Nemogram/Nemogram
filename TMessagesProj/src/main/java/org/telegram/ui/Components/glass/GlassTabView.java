@@ -26,6 +26,7 @@ import androidx.annotation.StringRes;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
+import org.nemogram.messenger.NemoConfig;
 import org.nemogram.messenger.helpers.MonetHelper;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ContactsController;
@@ -71,6 +72,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private int colorSelectedText;
     private int colorDefault;
     private boolean usePremiumCounter;
+    private boolean md3AttachTab;
+    private int md3IndicatorColor;
+    private int md3OnIndicatorColor;
 
     private TabAnimation tabAnimation;
     private TLRPC.TL_attachMenuBot tabAnimationBot;
@@ -154,14 +158,27 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (selectedFactor > 0 && !skipDrawSelector) {
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
 
-            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
-            tmpRectF.set(0, 0, viewWidth, getHeight());
-            final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
-            final float s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
-            canvas.save();
-            canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
-            canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
-            canvas.restore();
+            final float s;
+            if (md3AttachTab) {
+                final float w = Math.max(dp(24), Math.min(dp(64), viewWidth - dp(8)));
+                final float h = Math.min(dp(32), getHeight());
+                paintCounterBackground.setColor(Theme.multAlpha(md3IndicatorColor, alpha));
+                tmpRectF.set((viewWidth - w) / 2f, 0, (viewWidth + w) / 2f, h);
+                s = lerp(0.75f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
+                canvas.save();
+                canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
+                canvas.drawRoundRect(tmpRectF, h / 2f, h / 2f, paintCounterBackground);
+                canvas.restore();
+            } else {
+                paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
+                tmpRectF.set(0, 0, viewWidth, getHeight());
+                final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
+                s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
+                canvas.save();
+                canvas.scale(s, s, tmpRectF.centerX(), tmpRectF.centerY());
+                canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
+                canvas.restore();
+            }
         }
 
         final float hasCounter = (usePremiumCounter ? 1f : isHasCounterAnimator.getFloatValue()) * attachScale;
@@ -234,7 +251,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+        if (md3AttachTab) {
+            textView.setTypeface(selected ? AndroidUtilities.bold() : AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
+        } else {
+            textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+        }
     }
 
     public boolean isTabSelected() {
@@ -252,7 +273,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private boolean needUpdateBackupViewColor;
 
     private void applyColors() {
-        final int color = ColorUtils.blendARGB(colorDefault, colorSelected, isSelectedAnimator.getFloatValue());
+        final int selectedIconColor = md3AttachTab ? md3OnIndicatorColor : colorSelected;
+        final int color = ColorUtils.blendARGB(colorDefault, selectedIconColor, isSelectedAnimator.getFloatValue());
         final int colorText = ColorUtils.blendARGB(colorDefault, colorSelectedText, isSelectedAnimator.getFloatValue());
 
         final PorterDuffColorFilter filter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
@@ -272,6 +294,10 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             colorSelected != Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider) ||
             colorSelectedText != Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider)) {
             updateColorsLottie();
+        } else if (md3AttachTab) {
+            updateMd3Colors();
+            applyColors();
+            invalidate();
         }
     }
 
@@ -280,12 +306,19 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         colors.add(Theme.key_glass_tabUnselected);
         colors.add(Theme.key_glass_tabSelected);
         colors.add(Theme.key_glass_tabSelectedText);
+        if (md3AttachTab) {
+            colors.add(Theme.key_featuredStickers_addButton);
+            colors.add(Theme.key_featuredStickers_buttonText);
+        }
     }
 
     public void updateColorsLottie() {
         colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
+        if (md3AttachTab) {
+            updateMd3Colors();
+        }
         applyColors();
         invalidate();
     }
@@ -467,6 +500,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
+        tab.applyAttachTabStyle();
         tab.applyColors();
         return tab;
     }
@@ -484,8 +518,29 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
+        tab.applyAttachTabStyle();
         tab.applyColors();
         return tab;
+    }
+
+    private void applyAttachTabStyle() {
+        if (NemoConfig.controlsStyle != NemoConfig.CONTROLS_STYLE_MD3) {
+            return;
+        }
+        md3AttachTab = true;
+        textView.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
+        if (textView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            ((FrameLayout.LayoutParams) textView.getLayoutParams()).topMargin = dp(34);
+            textView.requestLayout();
+        }
+        updateMd3Colors();
+    }
+
+    private void updateMd3Colors() {
+        md3IndicatorColor = MonetHelper.getSettingsIconContainerColor(
+                Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
+        md3OnIndicatorColor = MonetHelper.getSettingsIconContainerForegroundColor(
+                Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider));
     }
 
     public BackupImageView getBackupImageView() {
