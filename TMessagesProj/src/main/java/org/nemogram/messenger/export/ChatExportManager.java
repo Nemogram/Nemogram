@@ -17,7 +17,6 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
@@ -57,11 +56,10 @@ public class ChatExportManager {
         cancelled.set(false);
         int account = UserConfig.selectedAccount;
 
-        // use an unbounded cached pool for upload tasks
-        // so that submit() never throws a RejectedExecutionException
-        ExecutorService ioExecutor = Executors.newCachedThreadPool();
+        final ExecutorService exportExecutor = Executors.newSingleThreadExecutor();
+        final ExecutorService downloadExecutor = Executors.newFixedThreadPool(MAX_PARALLEL_DOWNLOADS);
 
-        ioExecutor.submit(() -> {
+        exportExecutor.submit(() -> {
             try {
                 File exportDir = new File(AndroidUtilities.getCacheDir(), "export_" + dialogId);
                 deleteDir(exportDir);
@@ -77,7 +75,6 @@ public class ChatExportManager {
                 int offsetId = 0;
                 int total = 0;
                 long mediaBytesUsed = 0L;
-                Semaphore downloadSlots = new Semaphore(MAX_PARALLEL_DOWNLOADS);
 
                 outer:
                 while (!cancelled.get()) {
@@ -117,17 +114,9 @@ public class ChatExportManager {
                             continue;
                         }
                         try {
-                            ioExecutor.submit(() -> {
+                            downloadExecutor.submit(() -> {
                                 try {
-                                    downloadSlots.acquire();
-                                    try {
-                                        File f = downloadMediaSync(account, msg);
-                                        mediaFiles[idx] = f;
-                                    } finally {
-                                        downloadSlots.release();
-                                    }
-                                } catch (InterruptedException e) {
-                                    Thread.currentThread().interrupt();
+                                    mediaFiles[idx] = downloadMediaSync(account, msg);
                                 } finally {
                                     pageLatch.countDown();
                                 }
@@ -185,13 +174,15 @@ public class ChatExportManager {
                 }
 
                 writer.end();
-                ioExecutor.shutdown();
+                downloadExecutor.shutdown();
+                exportExecutor.shutdown();
 
                 File zip = zipExportDir(exportDir, title);
                 AndroidUtilities.runOnUIThread(() -> listener.onDone(zip));
 
             } catch (Exception e) {
-                ioExecutor.shutdown();
+                downloadExecutor.shutdown();
+                exportExecutor.shutdown();
                 AndroidUtilities.runOnUIThread(() -> listener.onError(e));
             }
         });
