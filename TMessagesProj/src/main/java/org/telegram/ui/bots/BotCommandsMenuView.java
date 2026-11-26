@@ -103,8 +103,8 @@ public class BotCommandsMenuView extends View implements Theme.Colorable {
     @Override
     public void updateColors() {
         try {
-            paint.setColor(Theme.getColor(Theme.key_chat_messagePanelVoiceBackground));
-            int textColor = Theme.getColor(Theme.key_chat_messagePanelVoiceDuration);
+            paint.setColor(Theme.getColor(Theme.key_chat_messagePanelSend));
+            int textColor = Theme.getColor(Theme.key_chat_messagePanelVoicePressed);
             backDrawable.setBackColor(textColor);
             backDrawable.setIconColor(textColor);
             if (webViewAnimation != null && (webViewAnimation != lastWebViewAnimation || textColor != lastWebViewAnimationColor)) {
@@ -125,8 +125,8 @@ public class BotCommandsMenuView extends View implements Theme.Colorable {
 
     @Override
     public void addColorKeys(java.util.HashSet<Integer> colors) {
-        colors.add(Theme.key_chat_messagePanelVoiceBackground);
-        colors.add(Theme.key_chat_messagePanelVoiceDuration);
+        colors.add(Theme.key_chat_messagePanelSend);
+        colors.add(Theme.key_chat_messagePanelVoicePressed);
         colors.add(Theme.key_featuredStickers_addButtonPressed);
     }
 
