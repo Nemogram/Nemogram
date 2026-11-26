@@ -10,5 +10,5 @@ public interface ExportWriter {
 
     void writeMessage(MessageObject msg, File mediaFile) throws IOException;
 
-    File end() throws IOException;
+    void end() throws IOException;
 }

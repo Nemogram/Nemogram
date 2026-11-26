@@ -57,11 +57,10 @@ public class JsonExportWriter implements ExportWriter {
     }
 
     @Override
-    public File end() throws IOException {
+    public void end() throws IOException {
         writer.write("\n]}");
         writer.flush();
         writer.close();
-        return new File(exportDir, "messages.json");
     }
 
     private String jsonStr(String s) {

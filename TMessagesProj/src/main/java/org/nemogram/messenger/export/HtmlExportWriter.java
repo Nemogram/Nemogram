@@ -65,8 +65,6 @@ public class HtmlExportWriter implements ExportWriter {
 
     private int currentPage = 1;
     private int messagesOnPage = 0;
-    private int totalMessages = 0;
-    private int totalPages = 1;
 
     public HtmlExportWriter(File exportDir, int account) {
         this.exportDir = exportDir;
@@ -123,14 +121,11 @@ public class HtmlExportWriter implements ExportWriter {
         }
 
         messagesOnPage++;
-        totalMessages++;
     }
 
     @Override
-    public File end() throws IOException {
-        totalPages = currentPage;
+    public void end() throws IOException {
         closePage(false);
-        return pageFile(1);
     }
 
     private void openPage(int pageNum, boolean hasPrev) throws IOException {
