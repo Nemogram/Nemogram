@@ -15,6 +15,7 @@ import org.telegram.tgnet.TLRPC;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
@@ -29,6 +30,7 @@ import java.util.zip.ZipOutputStream;
 public class ChatExportManager {
 
     private static final int MAX_PARALLEL_DOWNLOADS = 3;
+    private static final int MAX_ZIP_NAME_BYTES = 120;
     private static final int[] RETRY_DELAYS_MS = {5_000, 15_000, 30_000};
     private static ChatExportManager instance;
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
@@ -263,10 +265,31 @@ public class ChatExportManager {
         return "Chat";
     }
 
+    private String truncateUtf8(String value, int maxBytes) {
+        if (value.getBytes(StandardCharsets.UTF_8).length <= maxBytes) {
+            return value;
+        }
+        int bytes = 0;
+        int end = 0;
+        while (end < value.length()) {
+            final int codePoint = value.codePointAt(end);
+            final int length = codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : codePoint < 0x10000 ? 3 : 4;
+            if (bytes + length > maxBytes) {
+                break;
+            }
+            bytes += length;
+            end += Character.charCount(codePoint);
+        }
+        return value.substring(0, end).trim();
+    }
+
     private File zipExportDir(File exportDir, String chatTitle) throws Exception {
         String timestamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm", java.util.Locale.getDefault())
                 .format(new java.util.Date());
-        String safeName = chatTitle.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        String safeName = truncateUtf8(chatTitle.replaceAll("[\\\\/:*?\"<>|]", "_").trim(), MAX_ZIP_NAME_BYTES);
+        if (safeName.isEmpty()) {
+            safeName = "Chat";
+        }
         File zipFile = new File(AndroidUtilities.getCacheDir(), safeName + "_" + timestamp + ".zip");
 
         try (ZipOutputStream zos = new ZipOutputStream(new java.io.FileOutputStream(zipFile))) {
