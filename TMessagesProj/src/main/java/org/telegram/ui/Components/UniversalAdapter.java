@@ -663,6 +663,8 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 ((HeaderCell) holder.itemView).setEnabled(item.enabled, true);
                 if (Md3SectionsHelper.isEnabled() && listView != null && listView.hasSections()) {
                     Md3SectionsHelper.styleHeaderCell((HeaderCell) holder.itemView);
+                } else {
+                    ((HeaderCell) holder.itemView).setBottomMargin(0);
                 }
                 break;
             case VIEW_TYPE_ANIMATED_HEADER:

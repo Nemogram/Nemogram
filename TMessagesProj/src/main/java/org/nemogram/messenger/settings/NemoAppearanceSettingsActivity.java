@@ -10,6 +10,7 @@ import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SeekBarView;
@@ -71,6 +72,7 @@ public class NemoAppearanceSettingsActivity extends BaseNemoSettingsActivity imp
     private ChatTopBarStyleCell chatTopBarStyleCell;
     private IconShapeCell iconShapeCell;
     private ControlsStyleCell controlsStyleCell;
+    private boolean sectionsStyleChanging;
 
     @Override
     public boolean onFragmentCreate() {
@@ -277,11 +279,7 @@ public class NemoAppearanceSettingsActivity extends BaseNemoSettingsActivity imp
                 ((TextCheckCell) view).setChecked(NemoConfig.disableGooeyAvatarAnimation);
             }
         } else if (id == md3SectionsStyleRow) {
-            NemoConfig.toggleMd3SectionsStyle();
-            if (view instanceof TextCheckCell) {
-                ((TextCheckCell) view).setChecked(NemoConfig.md3SectionsStyle);
-            }
-            parentLayout.rebuildAllFragmentViews(false, false);
+            changeSectionsStyle();
         } else if (id == tabsPositionRow) {
             ArrayList<String> arrayList = new ArrayList<>();
             arrayList.add(LocaleController.getString(R.string.TabsPositionTop));
@@ -305,6 +303,37 @@ public class NemoAppearanceSettingsActivity extends BaseNemoSettingsActivity imp
                 ((TextCheckCell) view).setChecked(NemoConfig.miniSenderAvatar);
             }
         }
+    }
+
+    private void changeSectionsStyle() {
+        if (sectionsStyleChanging || listView == null) {
+            return;
+        }
+        sectionsStyleChanging = true;
+        listView.animate().cancel();
+        listView.animate()
+                .alpha(0.35f)
+                .setDuration(110)
+                .setInterpolator(CubicBezierInterpolator.EASE_IN)
+                .withEndAction(() -> {
+                    NemoConfig.toggleMd3SectionsStyle();
+                    if (parentLayout != null) {
+                        parentLayout.rebuildAllFragmentViews(false, false);
+                    }
+                    if (listView != null) {
+                        listView.adapter.update(false);
+                        listView.invalidateItemDecorations();
+                        listView.animate()
+                                .alpha(1f)
+                                .setDuration(170)
+                                .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                                .withEndAction(() -> sectionsStyleChanging = false)
+                                .start();
+                    } else {
+                        sectionsStyleChanging = false;
+                    }
+                })
+                .start();
     }
 
     /** Switch / SeekBarView read the style in onDraw, so a plain invalidate of every instance is enough. */
