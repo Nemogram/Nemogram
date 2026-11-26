@@ -5111,6 +5111,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessageObject == null) {
             return;
         }
+        if (seekBar != null) {
+            seekBar.setWavy(NemoConfig.controlsStyle == NemoConfig.CONTROLS_STYLE_MD3 && documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC);
+        }
         if (videoPlayerRewinder != null && videoPlayerRewinder.rewindCount != 0 && videoPlayerRewinder.rewindByBackSeek) {
             currentMessageObject.audioProgress = videoPlayerRewinder.getVideoProgress();
         }

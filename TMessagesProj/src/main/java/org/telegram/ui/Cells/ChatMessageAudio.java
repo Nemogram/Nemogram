@@ -208,6 +208,7 @@ class ChatMessageAudio {
         canvas.restore();
 
         boolean showSeekbar = MediaController.getInstance().isPlayingMessage(cell.currentMessageObject);
+        cell.seekBar.setWavyPlaying(showSeekbar && !MediaController.getInstance().isMessagePaused());
         if (showSeekbar && toSeekBarProgress != 1f) {
             toSeekBarProgress += 16f / 100f;
             if (toSeekBarProgress > 1f) {

@@ -51,6 +51,8 @@ public class SeekBar {
     }
 
     private static Paint paint;
+    private static Paint wavePaint;
+    private static Path wavePath;
     private static int thumbWidth;
     private float thumbProgress;
     private int thumbX = 0;
@@ -73,10 +75,19 @@ public class SeekBar {
     private long lastUpdateTime;
     private View parentView;
     private float alpha = 1f;
+    private boolean wavy;
+    private boolean wavyPlaying;
+    private float waveAmplitudeFactor;
+    private float wavePhase;
+    private long lastWaveFrameTime;
 
     public SeekBar(View parent) {
         if (paint == null) {
             paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        }
+        if (wavePaint == null) {
+            wavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            wavePath = new Path();
         }
         parentView = parent;
         thumbWidth = AndroidUtilities.dp(24);
@@ -176,6 +187,31 @@ public class SeekBar {
         selected = value;
     }
 
+    public void setWavy(boolean wavy) {
+        if (this.wavy != wavy) {
+            this.wavy = wavy;
+            if (!wavy) {
+                waveAmplitudeFactor = 0f;
+                lastWaveFrameTime = 0;
+            }
+            invalidateParent();
+        }
+    }
+
+    public void setWavyPlaying(boolean playing) {
+        if (wavyPlaying != playing) {
+            wavyPlaying = playing;
+            lastWaveFrameTime = 0;
+            invalidateParent();
+        }
+    }
+
+    private void invalidateParent() {
+        if (parentView != null) {
+            parentView.postInvalidateOnAnimation();
+        }
+    }
+
     public void setSize(int w, int h) {
         if (width == w && height == h) {
             return;
@@ -199,6 +235,13 @@ public class SeekBar {
         }
         if (alpha < 1) {
             canvas.saveLayerAlpha(0, 0, width, height, (int) (255 * alpha), Canvas.ALL_SAVE_FLAG);
+        }
+        if (wavy && (timestamps == null || timestamps.isEmpty())) {
+            drawWavy(canvas);
+            if (alpha < 1) {
+                canvas.restore();
+            }
+            return;
         }
         rect.set(thumbWidth / 2, height / 2 - lineHeight / 2, width - thumbWidth / 2, height / 2 + lineHeight / 2);
         paint.setColor(selected ? backgroundSelectedColor : backgroundColor);
@@ -243,6 +286,99 @@ public class SeekBar {
         }
 
         updateTimestampAnimation();
+    }
+
+    private void drawWavy(Canvas canvas) {
+        final float left = thumbWidth / 2f;
+        final float right = width - thumbWidth / 2f;
+        if (right <= left) {
+            return;
+        }
+        final float centerY = height / 2f;
+        final float thumbC = (pressed ? draggingThumbX : thumbX) + thumbWidth / 2f;
+        final float handleWidth = AndroidUtilities.dp(pressed ? 2f : 4f);
+        final float handleHeight = Math.min(AndroidUtilities.dp(24f), height - AndroidUtilities.dp(4f));
+        final float half = handleWidth / 2f;
+        final float activeEnd = thumbC - half;
+        final float inactiveStart = thumbC + half;
+        final float trackThickness = AndroidUtilities.dp(4f);
+        final float radius = trackThickness / 2f;
+        final float wavelength = AndroidUtilities.dp(40f);
+
+        long now = SystemClock.elapsedRealtime();
+        final long dt = lastWaveFrameTime == 0 ? 0 : now - lastWaveFrameTime;
+        lastWaveFrameTime = now;
+
+        if (dt > 0 && wavyPlaying) {
+            wavePhase += AndroidUtilities.dp(8f) * dt / 1000f;
+            if (wavePhase > wavelength) {
+                wavePhase %= wavelength;
+            }
+        }
+        final float targetAmplitude = wavyPlaying ? 1f : 0f;
+        if (waveAmplitudeFactor != targetAmplitude && dt > 0) {
+            final float step = Math.min(1f, dt / 160f);
+            waveAmplitudeFactor += (targetAmplitude - waveAmplitudeFactor) * step;
+            if (Math.abs(targetAmplitude - waveAmplitudeFactor) < 0.01f) {
+                waveAmplitudeFactor = targetAmplitude;
+            }
+        }
+        final float amplitude = AndroidUtilities.dp(2.5f) * waveAmplitudeFactor;
+
+        if (inactiveStart < right) {
+            wavePaint.setColor(selected ? backgroundSelectedColor : backgroundColor);
+            wavePaint.setStyle(Paint.Style.STROKE);
+            wavePaint.setStrokeWidth(trackThickness);
+            wavePaint.setStrokeCap(Paint.Cap.BUTT);
+            canvas.drawLine(inactiveStart, centerY, right - radius, centerY, wavePaint);
+            wavePaint.setStyle(Paint.Style.FILL);
+            rect.set(right - radius * 2f, centerY - radius, right, centerY + radius);
+            canvas.drawArc(rect, -90f, 180f, true, wavePaint);
+        }
+
+        if (bufferedProgress > 0) {
+            final float bufferedEnd = left + bufferedProgress * (right - left);
+            if (bufferedEnd > inactiveStart) {
+                wavePaint.setColor(selected ? backgroundSelectedColor : cacheColor);
+                final float capCenter = bufferedEnd - radius;
+                if (capCenter > inactiveStart) {
+                    wavePaint.setStyle(Paint.Style.STROKE);
+                    canvas.drawLine(inactiveStart, centerY, capCenter, centerY, wavePaint);
+                    wavePaint.setStyle(Paint.Style.FILL);
+                    rect.set(capCenter - radius, centerY - radius, capCenter + radius, centerY + radius);
+                    canvas.drawArc(rect, -90f, 180f, true, wavePaint);
+                } else {
+                    wavePaint.setStyle(Paint.Style.FILL);
+                    canvas.drawRect(inactiveStart, centerY - radius, bufferedEnd, centerY + radius, wavePaint);
+                }
+            }
+        }
+
+        if (activeEnd > left) {
+            wavePath.rewind();
+            wavePath.moveTo(left, centerY + (float) Math.sin(wavePhase / wavelength * Math.PI * 2) * amplitude);
+            final float step = AndroidUtilities.dp(1f);
+            for (float x = left + step; x < activeEnd; x += step) {
+                final float y = centerY + (float) Math.sin((x - left + wavePhase) / wavelength * Math.PI * 2) * amplitude;
+                wavePath.lineTo(x, y);
+            }
+            wavePath.lineTo(activeEnd, centerY + (float) Math.sin((activeEnd - left + wavePhase) / wavelength * Math.PI * 2) * amplitude);
+            wavePaint.setColor(progressColor);
+            wavePaint.setStyle(Paint.Style.STROKE);
+            wavePaint.setStrokeWidth(trackThickness);
+            wavePaint.setStrokeCap(Paint.Cap.ROUND);
+            wavePaint.setStrokeJoin(Paint.Join.ROUND);
+            canvas.drawPath(wavePath, wavePaint);
+        }
+
+        wavePaint.setColor(progressColor);
+        wavePaint.setStyle(Paint.Style.FILL);
+        rect.set(thumbC - handleWidth / 2f, centerY - handleHeight / 2f, thumbC + handleWidth / 2f, centerY + handleHeight / 2f);
+        canvas.drawRoundRect(rect, handleWidth / 2f, handleWidth / 2f, wavePaint);
+
+        if (wavyPlaying || waveAmplitudeFactor > 0f) {
+            invalidateParent();
+        }
     }
 
     protected void onTimestampUpdate(URLSpanNoUnderline link) {
