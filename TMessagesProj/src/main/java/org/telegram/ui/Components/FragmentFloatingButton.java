@@ -21,6 +21,7 @@ import androidx.annotation.RawRes;
 
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
+import org.nemogram.messenger.NemoConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
@@ -71,7 +72,9 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
         ScaleStateListAnimator.apply(this);
         if (!isSubButton) {
-            setOutlineProvider(ViewOutlineProviderImpl.BOUNDS_OVAL);
+            setOutlineProvider(isSquareFab()
+                    ? ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(14))
+                    : ViewOutlineProviderImpl.BOUNDS_OVAL);
             setTranslationZ(dpf2(0.5f));
         }
 
@@ -152,6 +155,22 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
     private int themedIconColor;
     private boolean themedIconColorSet;
     private int themedBackgroundColor, themedBackgroundPressedColor;
+    private boolean themedSquareFab;
+
+    private static boolean isSquareFab() {
+        return NemoConfig.controlsStyle == NemoConfig.CONTROLS_STYLE_MD3;
+    }
+
+    public void refreshFabStyle() {
+        if (isSubButton) {
+            return;
+        }
+        setOutlineProvider(isSquareFab()
+                ? ViewOutlineProviderImpl.boundsWithPaddingRoundRect(0, dp(14))
+                : ViewOutlineProviderImpl.BOUNDS_OVAL);
+        updateColors();
+        invalidate();
+    }
 
     @Override
     public void updateColors() {
@@ -186,7 +205,15 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             progressView.setProgressColor(iconColor);
             final int bgColor = Theme.getActiveTheme().isMonet() ? Theme.getColor(Theme.key_chat_outBubble) : Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
             final int bgColorPressed = Theme.getActiveTheme().isMonet() ? Theme.getColor(Theme.key_chat_outBubble) : Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
-            setBackground(Theme.createSimpleSelectorCircleDrawable(dp(48), bgColor, bgColorPressed));
+            final boolean squareFab = isSquareFab();
+            if (!recolorBackground || bgColor != themedBackgroundColor || bgColorPressed != themedBackgroundPressedColor || squareFab != themedSquareFab) {
+                themedBackgroundColor = bgColor;
+                themedBackgroundPressedColor = bgColorPressed;
+                themedSquareFab = squareFab;
+                setBackground(themedBackground = squareFab
+                        ? Theme.createSimpleSelectorRoundRectDrawable(dp(14), bgColor, bgColorPressed)
+                        : Theme.createSimpleSelectorCircleDrawable(dp(48), bgColor, bgColorPressed));
+            }
         }
     }
 

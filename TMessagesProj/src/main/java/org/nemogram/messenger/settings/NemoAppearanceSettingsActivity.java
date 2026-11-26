@@ -10,6 +10,7 @@ import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SeekBarView;
 import org.telegram.ui.Components.Switch;
@@ -322,6 +323,9 @@ public class NemoAppearanceSettingsActivity extends BaseNemoSettingsActivity imp
         }
         if (view instanceof Switch || view instanceof SeekBarView) {
             view.invalidate();
+        }
+        if (view instanceof FragmentFloatingButton) {
+            ((FragmentFloatingButton) view).refreshFabStyle();
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
