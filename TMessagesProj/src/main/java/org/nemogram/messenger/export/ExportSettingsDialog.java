@@ -16,34 +16,46 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.RadioColorCell;
-import org.telegram.ui.Cells.TextCheckbox2Cell;
-import org.telegram.ui.Cells.TextRadioCell;
-import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalRecyclerView;
 
 import java.io.File;
+import java.util.ArrayList;
 
 public class ExportSettingsDialog extends BottomSheet {
 
     private static final String[] MSG_LABELS = {"No limit", "500", "1 000", "5 000", "10 000"};
     private static final String[] MEDIA_LABELS = {"No limit", "50 MB", "200 MB", "500 MB", "1 GB"};
+
+    private static final int ID_PHOTOS = 1;
+    private static final int ID_VIDEOS = 2;
+    private static final int ID_FILES = 3;
+    private static final int ID_VOICE = 4;
+    private static final int ID_MUSIC = 5;
+    private static final int ID_HTML = 6;
+    private static final int ID_JSON = 7;
+    private static final int ID_MSG_LIMIT = 8;
+    private static final int ID_MEDIA_LIMIT = 9;
+
     private final ExportSettings settings = new ExportSettings();
     private final long dialogId;
     private TextView progressText;
     private LinearLayout progressLayout;
-    private TextSettingsCell msgLimitCell;
-    private TextSettingsCell mediaLimitCell;
-    private TextRadioCell radioHtml;
-    private TextRadioCell radioJson;
     private TextView startBtn;
+    private UniversalRecyclerView listView;
+    private boolean exporting;
 
     public ExportSettingsDialog(Context context, long dialogId, Theme.ResourcesProvider resourcesProvider) {
         super(context, false, resourcesProvider);
         this.dialogId = dialogId;
+        setBackgroundColorKey(Theme.key_windowBackgroundGray);
         buildUI(context);
     }
 
@@ -60,84 +72,38 @@ public class ExportSettingsDialog extends BottomSheet {
         root.addView(title, LayoutHelper.createLinear(
                 LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        root.addView(makeDivider(context));
-
-        root.addView(makeSectionHeader(context, LocaleController.getString(R.string.ExportChatInclude)));
-
-        root.addView(makeCheck(context, LocaleController.getString(R.string.ExportChatPhotos),
-                settings.includePhotos, v -> settings.includePhotos = !settings.includePhotos, true));
-        root.addView(makeCheck(context, LocaleController.getString(R.string.ExportChatVideos),
-                settings.includeVideos, v -> settings.includeVideos = !settings.includeVideos, true));
-        root.addView(makeCheck(context, LocaleController.getString(R.string.ExportChatFiles),
-                settings.includeFiles, v -> settings.includeFiles = !settings.includeFiles, true));
-        root.addView(makeCheck(context, LocaleController.getString(R.string.ExportChatVoice),
-                settings.includeVoice, v -> settings.includeVoice = !settings.includeVoice, true));
-        root.addView(makeCheck(context, LocaleController.getString(R.string.ExportChatMusic),
-                settings.includeMusic, v -> settings.includeMusic = !settings.includeMusic, false));
-
-        root.addView(makeDivider(context));
-
-        root.addView(makeSectionHeader(context, LocaleController.getString(R.string.ExportChatFormat)));
-
-        radioHtml = new TextRadioCell(context, resourcesProvider);
-        radioHtml.setTextAndCheck(LocaleController.getString(R.string.ExportChatFormatHtml), true, true);
-        radioHtml.setOnClickListener(v -> {
-            settings.format = ExportSettings.Format.HTML;
-            radioHtml.setChecked(true);
-            radioJson.setChecked(false);
-        });
-        root.addView(radioHtml);
-
-        radioJson = new TextRadioCell(context, resourcesProvider);
-        radioJson.setTextAndCheck(LocaleController.getString(R.string.ExportChatFormatJson), false, false);
-        radioJson.setOnClickListener(v -> {
-            settings.format = ExportSettings.Format.JSON;
-            radioJson.setChecked(true);
-            radioHtml.setChecked(false);
-        });
-        root.addView(radioJson);
-
-        root.addView(makeDivider(context));
-
-        root.addView(makeSectionHeader(context, LocaleController.getString(R.string.ExportChatMessageLimit)));
-
-        msgLimitCell = new TextSettingsCell(context, resourcesProvider);
-        msgLimitCell.setTextAndValue(
-                LocaleController.getString(R.string.ExportChatMessageLimit),
-                MSG_LABELS[0], false, false);
-        msgLimitCell.setOnClickListener(v -> showPicker(
-                LocaleController.getString(R.string.ExportChatMessageLimit),
-                MSG_LABELS, getSelectedMsgIndex(),
-                idx -> {
-                    settings.maxMessages = ExportSettings.MESSAGE_LIMITS[idx];
-                    msgLimitCell.setTextAndValue(
-                            LocaleController.getString(R.string.ExportChatMessageLimit),
-                            MSG_LABELS[idx], true, false);
-                }));
-        root.addView(msgLimitCell);
-
-        mediaLimitCell = new TextSettingsCell(context, resourcesProvider);
-        mediaLimitCell.setTextAndValue(
-                LocaleController.getString(R.string.ExportChatMediaLimit),
-                MEDIA_LABELS[0], false, false);
-        mediaLimitCell.setOnClickListener(v -> showPicker(
-                LocaleController.getString(R.string.ExportChatMediaLimit),
-                MEDIA_LABELS, getSelectedMediaIndex(),
-                idx -> {
-                    settings.maxMediaBytes = ExportSettings.MEDIA_LIMITS[idx];
-                    mediaLimitCell.setTextAndValue(
-                            LocaleController.getString(R.string.ExportChatMediaLimit),
-                            MEDIA_LABELS[idx], true, false);
-                }));
-        root.addView(mediaLimitCell);
-
-        root.addView(makeDivider(context));
+        listView = new UniversalRecyclerView(
+                context,
+                UserConfig.selectedAccount,
+                0,
+                false,
+                this::fillItems,
+                this::onItemClick,
+                null,
+                resourcesProvider
+        ) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                final int available = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED
+                        ? Integer.MAX_VALUE
+                        : MeasureSpec.getSize(heightMeasureSpec);
+                final int maxHeight = Math.min(available,
+                        AndroidUtilities.displaySize.y - AndroidUtilities.dp(220));
+                super.onMeasure(widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(Math.max(0, maxHeight), MeasureSpec.AT_MOST));
+            }
+        };
+        listView.setSections();
+        listView.setSectionsDrawBackground(true);
+        listView.setClipToPadding(false);
+        root.addView(listView, LayoutHelper.createLinear(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         progressLayout = new LinearLayout(context);
         progressLayout.setOrientation(LinearLayout.VERTICAL);
         progressLayout.setVisibility(View.GONE);
-        progressLayout.setPadding(AndroidUtilities.dp(23), AndroidUtilities.dp(8),
-                AndroidUtilities.dp(23), AndroidUtilities.dp(4));
+        progressLayout.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8),
+                AndroidUtilities.dp(20), AndroidUtilities.dp(4));
 
         ProgressBar bar = new ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
@@ -173,35 +139,73 @@ public class ExportSettingsDialog extends BottomSheet {
         setCustomView(root);
     }
 
-    private TextCheckbox2Cell makeCheck(Context context, String label,
-                                        boolean initial, View.OnClickListener toggle,
-                                        boolean divider) {
-        TextCheckbox2Cell cell = new TextCheckbox2Cell(context, resourcesProvider);
-        cell.setTextAndCheck(label, initial, divider);
-        cell.setOnClickListener(v -> {
-            toggle.onClick(v);
-            cell.setChecked(!cell.isChecked());
-        });
-        return cell;
+    private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        items.add(UItem.asHeader(LocaleController.getString(R.string.ExportChatInclude)));
+        items.add(UItem.asRoundCheckbox(ID_PHOTOS, LocaleController.getString(R.string.ExportChatPhotos)).setChecked(settings.includePhotos));
+        items.add(UItem.asRoundCheckbox(ID_VIDEOS, LocaleController.getString(R.string.ExportChatVideos)).setChecked(settings.includeVideos));
+        items.add(UItem.asRoundCheckbox(ID_FILES, LocaleController.getString(R.string.ExportChatFiles)).setChecked(settings.includeFiles));
+        items.add(UItem.asRoundCheckbox(ID_VOICE, LocaleController.getString(R.string.ExportChatVoice)).setChecked(settings.includeVoice));
+        items.add(UItem.asRoundCheckbox(ID_MUSIC, LocaleController.getString(R.string.ExportChatMusic)).setChecked(settings.includeMusic));
+
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.ExportChatFormat)));
+        items.add(UItem.asRadio(ID_HTML, LocaleController.getString(R.string.ExportChatFormatHtml)).setChecked(settings.format == ExportSettings.Format.HTML));
+        items.add(UItem.asRadio(ID_JSON, LocaleController.getString(R.string.ExportChatFormatJson)).setChecked(settings.format == ExportSettings.Format.JSON));
+
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.ExportChatLimits)));
+        items.add(UItem.asButton(ID_MSG_LIMIT,
+                LocaleController.getString(R.string.ExportChatMessageLimit),
+                MSG_LABELS[getSelectedMsgIndex()]));
+        items.add(UItem.asButton(ID_MEDIA_LIMIT,
+                LocaleController.getString(R.string.ExportChatMediaLimit),
+                MEDIA_LABELS[getSelectedMediaIndex()]));
     }
 
-    private TextView makeSectionHeader(Context context, String text) {
-        TextView label = new TextView(context);
-        label.setText(text);
-        label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        label.setPadding(AndroidUtilities.dp(23), AndroidUtilities.dp(12),
-                AndroidUtilities.dp(23), AndroidUtilities.dp(4));
-        return label;
-    }
-
-    private View makeDivider(Context context) {
-        View divider = new View(context);
-        divider.setBackgroundColor(Theme.getColor(Theme.key_divider, resourcesProvider));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 1);
-        divider.setLayoutParams(lp);
-        return divider;
+    private void onItemClick(UItem item, View view, int position, float x, float y) {
+        if (exporting) {
+            return;
+        }
+        if (item.id == ID_PHOTOS) {
+            settings.includePhotos = !settings.includePhotos;
+            listView.adapter.update(true);
+        } else if (item.id == ID_VIDEOS) {
+            settings.includeVideos = !settings.includeVideos;
+            listView.adapter.update(true);
+        } else if (item.id == ID_FILES) {
+            settings.includeFiles = !settings.includeFiles;
+            listView.adapter.update(true);
+        } else if (item.id == ID_VOICE) {
+            settings.includeVoice = !settings.includeVoice;
+            listView.adapter.update(true);
+        } else if (item.id == ID_MUSIC) {
+            settings.includeMusic = !settings.includeMusic;
+            listView.adapter.update(true);
+        } else if (item.id == ID_HTML) {
+            settings.format = ExportSettings.Format.HTML;
+            listView.adapter.update(true);
+        } else if (item.id == ID_JSON) {
+            settings.format = ExportSettings.Format.JSON;
+            listView.adapter.update(true);
+        } else if (item.id == ID_MSG_LIMIT) {
+            showPicker(
+                    LocaleController.getString(R.string.ExportChatMessageLimit),
+                    MSG_LABELS, getSelectedMsgIndex(),
+                    idx -> {
+                        settings.maxMessages = ExportSettings.MESSAGE_LIMITS[idx];
+                        listView.adapter.update(true);
+                    });
+        } else if (item.id == ID_MEDIA_LIMIT) {
+            showPicker(
+                    LocaleController.getString(R.string.ExportChatMediaLimit),
+                    MEDIA_LABELS, getSelectedMediaIndex(),
+                    idx -> {
+                        settings.maxMediaBytes = ExportSettings.MEDIA_LIMITS[idx];
+                        listView.adapter.update(true);
+                    });
+        }
     }
 
     private void showPicker(String title, String[] labels, int currentIdx, PickerCallback cb) {
@@ -242,10 +246,12 @@ public class ExportSettingsDialog extends BottomSheet {
     }
 
     private void startExport() {
+        exporting = true;
         progressLayout.setVisibility(View.VISIBLE);
         progressText.setText(LocaleController.getString(R.string.ExportChatPreparing));
         startBtn.setEnabled(false);
         startBtn.setAlpha(0.5f);
+        listView.setAlpha(0.5f);
 
         ChatExportManager.getInstance().startExport(dialogId, settings,
                 new ChatExportManager.ExportListener() {
@@ -263,9 +269,11 @@ public class ExportSettingsDialog extends BottomSheet {
 
                     @Override
                     public void onError(Exception e) {
+                        exporting = false;
                         progressLayout.setVisibility(View.GONE);
                         startBtn.setEnabled(true);
                         startBtn.setAlpha(1f);
+                        listView.setAlpha(1f);
                         Toast.makeText(getContext(),
                                 LocaleController.formatString(R.string.ExportChatError,
                                         e.getMessage()),

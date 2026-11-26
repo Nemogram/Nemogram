@@ -250,6 +250,7 @@
     <string name="ExportChatFiles">Files and documents</string>
     <string name="ExportChatVoice">Voice messages</string>
     <string name="ExportChatMusic">Music</string>
+    <string name="ExportChatLimits">Limits</string>
     <string name="ExportChatMessageLimit">Message limit</string>
     <string name="ExportChatMediaLimit">Media size limit</string>
     <string name="SearchBarStyle">Search bar style</string>

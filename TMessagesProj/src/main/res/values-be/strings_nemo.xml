@@ -224,6 +224,7 @@
     <string name="ExportChatFiles">Файлы і дакументы</string>
     <string name="ExportChatVoice">Галасавыя паведамленні</string>
     <string name="ExportChatMusic">Музыка</string>
+    <string name="ExportChatLimits">Ліміты</string>
     <string name="ExportChatMessageLimit">Ліміт паведамленняў</string>
     <string name="ExportChatMediaLimit">Ліміт аб\'ёму медыя</string>
     <string name="SearchBarStyle">Стыль радка пошуку</string>
