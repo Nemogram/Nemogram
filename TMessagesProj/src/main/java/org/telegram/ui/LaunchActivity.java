@@ -881,6 +881,16 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     private Object onBackAnimationCallback;
     private Object onBackInvokedCallback;
 
+    private OnBackInvokedCallback getBackCallback() {
+        if (onBackAnimationCallback instanceof OnBackAnimationCallback) {
+            return (OnBackAnimationCallback) onBackAnimationCallback;
+        }
+        if (onBackInvokedCallback instanceof OnBackInvokedCallback) {
+            return (OnBackInvokedCallback) onBackInvokedCallback;
+        }
+        return null;
+    }
+
     public static void showAttachMenuBot(LaunchActivity launchActivity, int currentAccount, TLRPC.TL_attachMenuBot attachMenuBot, String startApp, boolean sidemenu) {
         BaseFragment lastFragment = getLastFragment();
         if (lastFragment == null) return;
@@ -7117,13 +7127,14 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } catch (Exception e) {
             FileLog.e(e);
         }
-        if (Build.VERSION.SDK_INT >= 34) {
-            if (onBackAnimationCallback instanceof OnBackAnimationCallback) {
-                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackAnimationCallback) onBackAnimationCallback);
-            }
-        } else if (Build.VERSION.SDK_INT >= 33) {
-            if (onBackInvokedCallback instanceof OnBackInvokedCallback) {
-                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) onBackInvokedCallback);
+        if (Build.VERSION.SDK_INT >= 33) {
+            final OnBackInvokedCallback callback = getBackCallback();
+            if (callback != null) {
+                try {
+                    getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(callback);
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
             }
         }
         Bulletin.removeDelegate(frameLayout);
