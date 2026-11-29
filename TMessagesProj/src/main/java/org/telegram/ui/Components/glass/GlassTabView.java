@@ -72,7 +72,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private int colorSelectedText;
     private int colorDefault;
     private boolean usePremiumCounter;
-    private boolean md3AttachTab;
+    private boolean md3Tab;
     private int md3IndicatorColor;
     private int md3OnIndicatorColor;
 
@@ -159,7 +159,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
 
             final float s;
-            if (md3AttachTab) {
+            if (md3Tab) {
                 final float w = Math.max(dp(24), Math.min(dp(64), viewWidth - dp(8)));
                 final float h = Math.min(dp(32), getHeight());
                 paintCounterBackground.setColor(Theme.multAlpha(md3IndicatorColor, alpha));
@@ -251,7 +251,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        if (md3AttachTab) {
+        if (md3Tab) {
             textView.setTypeface(selected ? AndroidUtilities.bold() : AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
         } else {
             textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
@@ -273,7 +273,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private boolean needUpdateBackupViewColor;
 
     private void applyColors() {
-        final int selectedIconColor = md3AttachTab ? md3OnIndicatorColor : colorSelected;
+        final int selectedIconColor = md3Tab ? md3OnIndicatorColor : colorSelected;
         final int color = ColorUtils.blendARGB(colorDefault, selectedIconColor, isSelectedAnimator.getFloatValue());
         final int colorText = ColorUtils.blendARGB(colorDefault, colorSelectedText, isSelectedAnimator.getFloatValue());
 
@@ -294,7 +294,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             colorSelected != Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider) ||
             colorSelectedText != Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider)) {
             updateColorsLottie();
-        } else if (md3AttachTab) {
+        } else if (md3Tab) {
             updateMd3Colors();
             applyColors();
             invalidate();
@@ -306,7 +306,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         colors.add(Theme.key_glass_tabUnselected);
         colors.add(Theme.key_glass_tabSelected);
         colors.add(Theme.key_glass_tabSelectedText);
-        if (md3AttachTab) {
+        if (md3Tab) {
             colors.add(Theme.key_featuredStickers_addButton);
             colors.add(Theme.key_featuredStickers_buttonText);
         }
@@ -316,7 +316,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        if (md3AttachTab) {
+        if (md3Tab) {
             updateMd3Colors();
         }
         applyColors();
@@ -464,6 +464,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     public static GlassTabView createAvatar(Context context, Theme.ResourcesProvider resourcesProvider, int currentAccount, @StringRes int stringRes) {
         GlassTabView tab = new GlassTabView(context);
+        tab.resourcesProvider = resourcesProvider;
         tab.textView.setText(LocaleController.getString(stringRes));
         tab.imageView.setVisibility(GONE);
 
@@ -500,7 +501,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyAttachTabStyle();
+        tab.applyMd3TabStyle();
         tab.applyColors();
         return tab;
     }
@@ -518,22 +519,31 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
-        tab.applyAttachTabStyle();
+        tab.applyMd3TabStyle();
         tab.applyColors();
         return tab;
     }
 
-    private void applyAttachTabStyle() {
-        if (NemoConfig.controlsStyle != NemoConfig.CONTROLS_STYLE_MD3) {
-            return;
+    public void applyMd3TabStyle() {
+        final boolean md3 = NemoConfig.controlsStyle == NemoConfig.CONTROLS_STYLE_MD3;
+        if (md3 != md3Tab) {
+            md3Tab = md3;
+            if (md3) {
+                updateMd3Colors();
+            }
+            textView.setTypeface(md3
+                    ? (isTabSelected() ? AndroidUtilities.bold() : AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM))
+                    : (isTabSelected() ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold()));
+            if (textView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                ((FrameLayout.LayoutParams) textView.getLayoutParams()).topMargin = dp(md3 ? 34 : 28.33f);
+                textView.requestLayout();
+            }
+            applyColors();
+            requestLayout();
+        } else if (md3) {
+            updateMd3Colors();
+            applyColors();
         }
-        md3AttachTab = true;
-        textView.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
-        if (textView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-            ((FrameLayout.LayoutParams) textView.getLayoutParams()).topMargin = dp(34);
-            textView.requestLayout();
-        }
-        updateMd3Colors();
     }
 
     private void updateMd3Colors() {

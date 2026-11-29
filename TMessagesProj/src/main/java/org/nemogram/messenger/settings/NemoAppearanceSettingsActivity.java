@@ -356,6 +356,9 @@ public class NemoAppearanceSettingsActivity extends BaseNemoSettingsActivity imp
         if (view instanceof FragmentFloatingButton) {
             ((FragmentFloatingButton) view).refreshFabStyle();
         }
+        if (view instanceof org.telegram.ui.Components.glass.GlassTabView) {
+            ((org.telegram.ui.Components.glass.GlassTabView) view).applyMd3TabStyle();
+        }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
