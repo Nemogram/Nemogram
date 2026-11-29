@@ -555,7 +555,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                                         resaleGifts = null;
                                     }
                                 } else if (resaleGifts == null || resaleGifts.gift_id != selectedTabGift.id) {
-                                    resaleGifts = new ResaleGiftsFragment.ResaleGiftsList(currentAccount, selectedTabGift.id, first -> update());
+                                    resaleGifts = new ResaleGiftsFragment.ResaleGiftsList(currentAccount, selectedTabGift.id, first -> update()).offchainOnly();
                                     resaleGifts.load();
                                 }
                                 updateAfterGiftTabSelected();
@@ -859,7 +859,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                                 resaleGifts = null;
                             }
                         } else if (resaleGifts == null || resaleGifts.gift_id != selectedTabGift.id) {
-                            resaleGifts = new ResaleGiftsFragment.ResaleGiftsList(currentAccount, selectedTabGift.id, first -> update());
+                            resaleGifts = new ResaleGiftsFragment.ResaleGiftsList(currentAccount, selectedTabGift.id, first -> update()).offchainOnly();
                             resaleGifts.load();
                         }
                         updateAfterGiftTabSelected();
