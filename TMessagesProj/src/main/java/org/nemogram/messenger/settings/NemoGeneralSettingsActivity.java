@@ -115,7 +115,7 @@ public class NemoGeneralSettingsActivity extends BaseNemoSettingsActivity {
         items.add(UItem.asCheck(ipv6Row, LocaleController.getString(R.string.PreferIPv6)).slug("ipv6").setChecked(NemoConfig.preferIPv6));
         items.add(UItem.asShadow(null));
 
-        if (!MessagesController.getInstance(currentAccount).getfileExperimentalParams) {
+        if (!MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) {
             items.add(UItem.asHeader(LocaleController.getString(R.string.DownloadSpeedBoost)));
             var downloadSpeedBoostItem = UItem.asSlideView(new String[]{
                     LocaleController.getString(R.string.DownloadSpeedBoostNone),

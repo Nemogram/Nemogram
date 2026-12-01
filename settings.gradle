@@ -33,7 +33,8 @@ include ':TMessagesProj_App'
 //include ':TMessagesProj_AppHockeyApp'
 //include ':TMessagesProj_AppStandalone'
 //include ':TMessagesProj_AppTests'
-include ':jlatexmath'
-project(':jlatexmath').projectDir = file('TMessagesProj/lib/jlatexmath/jlatexmath')
+include ':TMessagesProj_Modules:webrtc'
+include ':TMessagesProj_Modules:jlatexmath'
+project(':TMessagesProj_Modules:jlatexmath').projectDir = file('TMessagesProj_Modules/jlatexmath/jlatexmath')
 
 includeMedia3.execute(file('TMessagesProj_Modules/media'))

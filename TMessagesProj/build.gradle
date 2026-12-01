@@ -18,6 +18,8 @@ idea {
                 file('jni/third_party/libvpx'),
                 file('jni/third_party/libyuv'),
                 file('jni/third_party/openh264'),
+                file('jni/third_party/libsrtp'),
+                file('jni/third_party/sframe'),
                 file('jni/third_party/xiph'),
                 file('jni/third_party/wamr'),
                 file('jni/third_party/libprisma'),
@@ -37,6 +39,7 @@ configurations.configureEach {
 }
 
 dependencies {
+    testImplementation 'junit:junit:4.13.2'
     implementation 'androidx.activity:activity:1.13.0'
     implementation 'androidx.fragment:fragment:1.9.1'
     implementation 'androidx.core:core:1.19.1'
@@ -46,6 +49,7 @@ dependencies {
     implementation 'androidx.dynamicanimation:dynamicanimation:1.1.0'
     implementation "androidx.sharetarget:sharetarget:1.2.0"
     implementation 'androidx.interpolator:interpolator:1.0.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.0.0'
     implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'androidx.webkit:webkit:1.14.0'
 
@@ -99,7 +103,8 @@ dependencies {
     api "androidx.media3:media3-exoplayer-hls:1.11.1"
     api "androidx.media3:media3-decoder-ffmpeg:1.11.1"
     api "androidx.media3:media3-session:1.11.1"
-    api project(':jlatexmath')
+    api project(':TMessagesProj_Modules:jlatexmath')
+    api project(':TMessagesProj_Modules:webrtc')
 
 //    implementation 'com.google.mlkit:translate:17.0.3'
 
