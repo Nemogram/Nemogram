@@ -135,14 +135,14 @@ public class FilterTabsView extends FrameLayout {
 
         public Tab(int i, CharSequence title, String emoticon, boolean noanimate) {
             this.id = i;
-            this.title = NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_ICON ? title : "";
+            this.title = NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_ICON || TextUtils.isEmpty(emoticon) ? title : "";
             this.realTitle = title;
             this.emoticon = emoticon;
             this.noanimate = noanimate;
         }
 
         public int getWidth(boolean store) {
-            iconWidth = FolderIconHelper.getTotalIconWidth();
+            iconWidth = TextUtils.isEmpty(emoticon) ? 0 : FolderIconHelper.getTotalIconWidth();
             int width = titleWidth = (int) Math.ceil(HintView2.measureCorrectly(title, textPaint));
             width += iconWidth;
             int c;
@@ -181,7 +181,7 @@ public class FilterTabsView extends FrameLayout {
             title = Emoji.replaceEmoji(title, textPaint.getFontMetricsInt(), false);
 //            MessageObject.addEntitiesToText(title, newEntities, false, false, false, true);
             title = MessageObject.replaceAnimatedEmoji(title, newEntities, textPaint.getFontMetricsInt());
-            title = NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_ICON ? title : "";
+            title = NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_ICON || TextUtils.isEmpty(emoticon) ? title : "";
             this.noanimate = noanimate;
             return true;
         }
@@ -412,7 +412,7 @@ public class FilterTabsView extends FrameLayout {
             }
 
             tabCounterVisible = (countWidth != 0 && !animateCounterRemove) ? (counterText != null ? 1.0f : editingStartAnimationProgress) : 0;
-            if (NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_ICON) {
+            if (NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_ICON || TextUtils.isEmpty(currentTab.emoticon)) {
                 tabWidth = currentTab.iconWidth + currentTab.titleWidth + ((countWidth != 0 && !animateCounterRemove) ? countWidth + dp(-2 * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
             } else {
                 tabWidth = currentTab.iconWidth + ((countWidth != 0 && !animateCounterRemove) ? countWidth + dp(-2 * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
@@ -471,7 +471,7 @@ public class FilterTabsView extends FrameLayout {
             }
 
             int iconX = 0;
-            if (NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_TEXT) {
+            if (NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_TEXT && !TextUtils.isEmpty(currentTab.emoticon)) {
                 int emoticonSize = FolderIconHelper.getIconWidth();
                 if (!TextUtils.equals(currentTab.emoticon, currentEmoticon)) {
                     currentEmoticon = currentTab.emoticon;
@@ -730,7 +730,7 @@ public class FilterTabsView extends FrameLayout {
                 countWidth = 0;
             }
             int tabWidth;
-            if (NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_ICON) {
+            if (NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_ICON || TextUtils.isEmpty(currentTab.emoticon)) {
                 tabWidth = currentTab.iconWidth + currentTab.titleWidth + (countWidth != 0 ? countWidth + dp(6 * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
             } else {
                 tabWidth = currentTab.iconWidth + (countWidth != 0 ? countWidth + dp(6 * (counterText != null ? 1.0f : editingStartAnimationProgress)) : 0);
@@ -794,7 +794,7 @@ public class FilterTabsView extends FrameLayout {
                 }
             }
 
-            if (NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_TEXT) {
+            if (NemoConfig.tabsTitleType != NemoConfig.TITLE_TYPE_TEXT && !TextUtils.isEmpty(currentTab.emoticon)) {
                 int iconX = (int) ((getMeasuredWidth() - tabWidth) / 2f);
 
                 if (iconX != lastIconX) {
@@ -803,7 +803,7 @@ public class FilterTabsView extends FrameLayout {
                     changed = true;
                 }
 
-                if (lastEmoticon != null && !currentTab.emoticon.equals(lastEmoticon)) {
+                if (!TextUtils.isEmpty(lastEmoticon) && !currentTab.emoticon.equals(lastEmoticon)) {
                     int emoticonWidth = FolderIconHelper.getIconWidth();
                     android.graphics.Rect bounds = new android.graphics.Rect(0, 0, emoticonWidth, emoticonWidth);
                     iconAnimateOutDrawable = getResources().getDrawable(FolderIconHelper.getTabIcon(lastEmoticon)).mutate();
