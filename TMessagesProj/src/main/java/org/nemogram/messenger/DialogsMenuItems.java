@@ -13,6 +13,7 @@ public class DialogsMenuItems {
     public static final String THEME = "theme";
     public static final String MY_PROFILE = "my_profile";
     public static final String ARCHIVE = "archive";
+    public static final String NEWS = "news";
     public static final String NEW_GROUP = "new_group";
     public static final String CONTACTS = "contacts";
     public static final String CALLS = "calls";
@@ -29,6 +30,7 @@ public class DialogsMenuItems {
             THEME,
             MY_PROFILE,
             ARCHIVE,
+            NEWS,
             NEW_GROUP,
             CONTACTS,
             CALLS,
@@ -56,6 +58,8 @@ public class DialogsMenuItems {
                 return R.drawable.left_status_profile;
             case ARCHIVE:
                 return R.drawable.msg_archive;
+            case NEWS:
+                return R.drawable.news_added;
             case NEW_GROUP:
                 return R.drawable.outline_groups_24;
             case CONTACTS:
@@ -91,6 +95,8 @@ public class DialogsMenuItems {
                 return LocaleController.getString(R.string.MyProfile);
             case ARCHIVE:
                 return LocaleController.getString(R.string.ArchivedChats);
+            case NEWS:
+                return LocaleController.getString(R.string.NewsTitle);
             case NEW_GROUP:
                 return LocaleController.getString(R.string.NewGroup);
             case CONTACTS:
