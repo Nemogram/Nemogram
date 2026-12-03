@@ -5348,15 +5348,10 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
             currentSheetAnimation = null;
             currentSheetAnimationType = 0;
         }
-        if (openAnimationNotificationsLocker != null) {
-            openAnimationNotificationsLocker.unlock();
-            openAnimationNotificationsLocker = null;
-        }
     }
 
     private SpringAnimation appearSpringAnimation;
     private AnimatorSet buttonsAnimation;
-    private AnimationNotificationsLocker openAnimationNotificationsLocker;
 
     @Override
     protected boolean onCustomOpenAnimation() {
@@ -5406,15 +5401,10 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
         currentSheetAnimation.setDuration(400);
         currentSheetAnimation.setStartDelay(20);
         currentSheetAnimation.setInterpolator(openInterpolator);
-        openAnimationNotificationsLocker = new AnimationNotificationsLocker(new int[]{NotificationCenter.albumsDidLoad});
         BottomSheetDelegateInterface delegate = super.delegate;
         final Runnable onAnimationEnd = () -> {
             currentSheetAnimation = null;
             appearSpringAnimation = null;
-            if (openAnimationNotificationsLocker != null) {
-                openAnimationNotificationsLocker.unlock();
-                openAnimationNotificationsLocker = null;
-            }
             currentSheetAnimationType = 0;
             if (delegate != null) {
                 delegate.onOpenAnimationEnd();
@@ -5450,7 +5440,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
                 }
             }
         });
-        openAnimationNotificationsLocker.lock();
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
         currentSheetAnimation.start();
 //        AndroidUtilities.runOnUIThread(() -> {
@@ -6311,12 +6300,6 @@ public class ChatAttachAlert extends BottomSheet implements NotificationCenter.N
 
     @Override
     public void onOpenAnimationEnd() {
-        MediaController.AlbumEntry albumEntry;
-        if (baseFragment instanceof ChatActivity) {
-            albumEntry = MediaController.allMediaAlbumEntry;
-        } else {
-            albumEntry = MediaController.allPhotosAlbumEntry;
-        }
         currentAttachLayout.onOpenAnimationEnd();
         AndroidUtilities.makeAccessibilityAnnouncement(getString("AccDescrAttachButton", R.string.AccDescrAttachButton));
         openTransitionFinished = true;
