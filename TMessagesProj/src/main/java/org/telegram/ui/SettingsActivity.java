@@ -1642,7 +1642,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 "Reload app config",
                 !SharedConfig.forceForumTabs ? "Force Forum Tabs" : "Do Not Force Forum Tabs",
                 "Make Memory Dump",
-                BuildVars.DEBUG_PRIVATE_VERSION ? (SharedConfig.fastWallpaperDisabled ? "enable wallpaper shader" : "disable wallpaper shader") : null,
+                null,
                 (SharedConfig.frameMetricsEnabled ? "hide frame metrics" : "show frame metrics"),
                 BuildVars.DEBUG_PRIVATE_VERSION ? (SharedConfig.shadowsInSections ? "disable shadows in settings" : "enable shadows in settings") : null,
                 BuildVars.DEBUG_PRIVATE_VERSION ? (SharedConfig.debugViewMetrics ? "disable debug view metrics" : "enable debug view metrics") : null,
@@ -1935,8 +1935,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 SharedConfig.toggleForceForumTabs();
             } else if (which == 37) {
                 FileLog.getInstance().dumpMemory(true);
-            } else if (which == 38) {
-                SharedConfig.toggleFastWallpaperDisabled();
             } else if (which == 39) {
                 SharedConfig.toggleFrameMetricsEnabled();
                 if (LaunchActivity.instance != null) {
