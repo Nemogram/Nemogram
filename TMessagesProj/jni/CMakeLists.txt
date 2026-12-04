@@ -164,7 +164,7 @@ set(WALLET_ENGINE_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/prebuild/include/walle
 add_library(wallet_engine_cpp STATIC
         ${WALLET_ENGINE_INCLUDE_DIR}/wallet_engine.cpp
         ${WALLET_ENGINE_INCLUDE_DIR}/gram_wallet.cpp)
-# Keep C++20 local: existing JNI sources include Breakpad's C++17-only headers.
+# Keep C++20 local: the legacy JNI sources build as C++17.
 # Any new source that includes wallet_engine.hpp must also opt into C++20.
 target_compile_features(wallet_engine_cpp PRIVATE cxx_std_20)
 # Keep unused bindings discardable even when voip resets CMAKE_CXX_FLAGS below.
