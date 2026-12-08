@@ -285,7 +285,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             if (holder == null) {
                 continue;
             }
-            paddingLeft += holder.visibilityAnimator.getValue() ? dp(!NemoConfig.legacyInputPanel ? 44 + 10 : 44) : 0;
+            paddingLeft += Math.round(holder.visibilityAnimator.getFloatValue() * dp(!NemoConfig.legacyInputPanel ? 44 + 10 : 44));
         }
 
         for (final int buttonId : buttonsOrderRight) {
@@ -293,7 +293,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             if (holder == null) {
                 continue;
             }
-            paddingRight += holder.visibilityAnimator.getValue() ? dp(!NemoConfig.legacyInputPanel ? 44 + 10 : 44) : 0;
+            paddingRight += Math.round(holder.visibilityAnimator.getFloatValue() * dp(!NemoConfig.legacyInputPanel ? 44 + 10 : 44));
         }
 
         final MarginLayoutParams lp = (MarginLayoutParams) container.getLayoutParams();
