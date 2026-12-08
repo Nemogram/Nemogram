@@ -163,7 +163,6 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     }
 
     ChatPreviewDelegate chatPreviewDelegate;
-    SizeNotifierFrameLayout fragmentView;
 
     private final int folderId;
     int animateFromCount = 0;
@@ -285,7 +284,6 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             }
             dialogsSearchAdapter.setFilterDialogIds(dialogIds);
         }
-        fragmentView = (SizeNotifierFrameLayout) fragment.getFragmentView();
 
         searchListView = new RecyclerListView(context) {
             @Override
@@ -1487,7 +1485,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
 
     @Override
     protected void invalidateBlur() {
-        fragmentView.invalidateBlur();
+        parent.invalidateGlass();
     }
 
     BlurredBackgroundDrawableViewFactory blurredBackgroundDrawableFactory;
