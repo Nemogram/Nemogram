@@ -115,7 +115,6 @@ add_subdirectory(
 #tgnet
 add_library(tgnet STATIC
         openssl/aes_ige.c
-        openssl/sha_compat.c
         tgnet/ApiScheme.cpp
         tgnet/BuffersStorage.cpp
         tgnet/ByteArray.cpp

@@ -220,11 +220,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private void resetGlassDecor() {
-        if (blurredBackground && contentView != null) {
-            contentView.blurBehindViews.remove(this);
-        }
         blurredBackground = false;
-        contentView = null;
 
         glassMode = false;
         glassDrawable = null;

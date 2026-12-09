@@ -996,7 +996,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
                     if (getContext() == null) {
                         return;
                     }
-                    BulletinFactory.of(fragmentView, null).createDownloadBulletin(BulletinFactory.FileType.UNKNOWNS, count, null).show();
+                    BulletinFactory.global().createDownloadBulletin(BulletinFactory.FileType.UNKNOWNS, count, null).show();
                 }
             });
         } else if (id == forwardItemId || id == forwardNoQuoteItemId || id == forwardNoCaptionItemId) {

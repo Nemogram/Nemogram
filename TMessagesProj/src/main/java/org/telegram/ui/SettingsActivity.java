@@ -104,6 +104,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.utils.settings.SharedSettings;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Cells.SettingsSearchCell;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
@@ -1627,7 +1628,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 null,
                 BuildVars.DEBUG_VERSION ? "Clear Mini Apps Permissions and Files" : null,
                 BuildVars.DEBUG_PRIVATE_VERSION ? "Clear all login tokens" : null,
-                SharedConfig.canBlurChat() && Build.VERSION.SDK_INT >= 31 ? SharedConfig.useNewBlur ? "back to cpu blur" : "use new gpu blur" : null,
+                null,
                 SharedConfig.adaptableColorInBrowser ? "Disabled adaptive browser colors" : "Enable adaptive browser colors",
                 SharedConfig.debugVideoQualities ? "Disable video qualities debug" : "Enable video qualities debug",
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? getString(SharedConfig.useSystemBoldFont ? R.string.DebugMenuDontUseSystemBoldFont : R.string.DebugMenuUseSystemBoldFont) : null,
@@ -1913,8 +1914,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 SetupEmojiStatusSheet.clear();
             } else if (which == 30) {
                 AuthTokensHelper.clearLogInTokens();
-            } else if (which == 31) {
-                SharedConfig.toggleUseNewBlur();
             } else if (which == 32) {
                 SharedConfig.toggleBrowserAdaptableColors();
             } else if (which == 33) {
