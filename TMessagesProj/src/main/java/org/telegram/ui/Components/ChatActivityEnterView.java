@@ -6090,7 +6090,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     /** builds the dust + the sequence animator; null when it can't run (then the stock cancel plays) */
     private Animator createRecordCancelDust() {
         vtSendAsBack = false;
-        if (recordDot == null || recordCircle == null || dictCancelling || !LiteMode.isEnabled(LiteMode.FLAGS_CHAT)
+        if (recordDot == null || recordCircle == null || !LiteMode.isEnabled(LiteMode.FLAGS_CHAT)
             || !recordCircle.isShown() || recordCircle.skipDraw || recordCircle.getWidth() <= 0) {
             return null;
         }
@@ -14055,7 +14055,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 recordIsCanceled = true;
                 isRecordingStateChanged();
-                final Animator vtSeq = createRecordCancelDust(); // [VOICE-TRASH] dot → bin, button → dust → bin → smiley
+                // Skip both the dust and the fallback bin, including the delays reserved for them.
+                final boolean skipDeleteAnimation = dictCancelling || (recordState == RECORD_STATE_CANCEL_BY_GESTURE
+                        && !LiteMode.isEnabled(LiteMode.FLAG_CHAT_THANOS));
+                final Animator vtSeq = skipDeleteAnimation ? null : createRecordCancelDust();
                 if (vtSeq != null) AndroidUtilities.runOnUIThread(this::earlyClipReturn, 80); // [CLIP-WITH-MIC] user 11-25
                 AnimatorSet iconsAnimator = new AnimatorSet();
                 if (vtSeq == null)
@@ -14199,10 +14202,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
 
                 iconsAnimator.setDuration(150);
-                iconsAnimator.setStartDelay(dictCancelling ? 0 : 700); // [DICTATION] no wait for a trash animation
+                iconsAnimator.setStartDelay(skipDeleteAnimation ? 0 : 700);
 
-                recordTimer.setDuration(dictCancelling ? 110 : vtSeq != null ? 140 : 200);
-                recordTimer.setStartDelay(dictCancelling || vtSeq != null ? 0 : 200);
+                recordTimer.setDuration(skipDeleteAnimation ? 110 : vtSeq != null ? 140 : 200);
+                recordTimer.setStartDelay(skipDeleteAnimation || vtSeq != null ? 0 : 200);
                 if (vtSeq != null && recordTimerView != null) {
                     // [VOICE-TRASH] the timer goes at once and nearly in place (it used to slide 20 dp over the bin)
                     recordTimerView.animate().cancel();
@@ -14224,7 +14227,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 updateMessageTextParams();
 
                 ObjectAnimator messageEditTextAniamtor = ObjectAnimator.ofFloat(messageEditText, View.ALPHA, 1);
-                messageEditTextAniamtor.setStartDelay(dictCancelling ? 110 : emojiButtonPaddingAlpha == 1f ? 300 : 700);
+                messageEditTextAniamtor.setStartDelay(skipDeleteAnimation ? 110 : emojiButtonPaddingAlpha == 1f ? 300 : 700);
                 messageEditTextAniamtor.setDuration(200);
                 if (vtSeq != null) {
                     // [VOICE-TRASH] the placeholder comes in as the dust clears the field
@@ -14257,8 +14260,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     );
                 }
                 if (recordDot != null) {
-                    if (dictCancelling) {
-                        // [DICTATION] no trash: the dictation controls morph this dot into ✕ from this very frame
+                    if (skipDeleteAnimation) {
                         recordDot.setScaleX(0);
                         recordDot.setScaleY(0);
                     } else if (vtSeq == null) { // [VOICE-TRASH] (else the dot is already turning into the bin)
