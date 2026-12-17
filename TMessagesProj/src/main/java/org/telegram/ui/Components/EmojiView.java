@@ -2866,7 +2866,9 @@ public class EmojiView extends FrameLayout implements
             blurredBackgroundSourceRenderNode.setUnderSource(blurredBackgroundSourceColor);
             blurredBackgroundSourceRenderNode.setScrollableNoiseSuppressor(scrollableViewNoiseSuppressor, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
 
-            blurredBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(blurredBackgroundSourceRenderNode);
+            // DRAW_GLASS handles both blur styles. With blur off, use the theme color without capturing the grid.
+            blurredBackgroundDrawableFactory = new BlurredBackgroundDrawableViewFactory(
+                blurredBackgroundSourceRenderNode, blurredBackgroundSourceRenderNode, blurredBackgroundSourceColor);
             blurredBackgroundDrawableFactory.setLiquidGlassEffectAllowed(true);
             blurredBackgroundDrawableFactory.setOutset(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? dp(8) : dp(48));
             blurredBackgroundDrawableFactory.setGlassEngine(glassEngine);
