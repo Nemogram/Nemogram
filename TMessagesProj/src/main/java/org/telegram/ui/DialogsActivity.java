@@ -13794,7 +13794,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }));
             }
             if (getMessagesController().newsFeedAllowed()) {
-                menuItemActions.put(DialogsMenuItems.NEWS, () -> io.add(R.drawable.news_added, getString(R.string.NewsTitle), () -> presentFragment(new NewsActivity())));
+                menuItemActions.put(DialogsMenuItems.NEWS, () -> io.add(R.drawable.outline_news_24, getString(R.string.NewsTitle), () -> presentFragment(new NewsActivity())));
             }
             menuItemActions.put(DialogsMenuItems.NEW_GROUP, () -> io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
                 Bundle args = new Bundle();

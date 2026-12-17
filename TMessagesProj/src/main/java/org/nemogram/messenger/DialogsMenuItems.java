@@ -59,7 +59,7 @@ public class DialogsMenuItems {
             case ARCHIVE:
                 return R.drawable.msg_archive;
             case NEWS:
-                return R.drawable.news_added;
+                return R.drawable.outline_news_24;
             case NEW_GROUP:
                 return R.drawable.outline_groups_24;
             case CONTACTS:
