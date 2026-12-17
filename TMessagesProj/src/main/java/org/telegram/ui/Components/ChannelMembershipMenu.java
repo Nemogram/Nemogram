@@ -37,6 +37,7 @@ public class ChannelMembershipMenu implements MenuOverlayHost {
     }
 
     private final ChatActivityChannelButtonsLayout source;
+    @Nullable
     private final PillGlass pill;
     private final SimpleActionBarMenuOverlay overlay;
     private final BlurredBackgroundDrawableViewFactory glassFactory;
@@ -51,10 +52,11 @@ public class ChannelMembershipMenu implements MenuOverlayHost {
     private Runnable pendingAction;
 
     /**
+     * @param pill the membership button's own glass, or null for the classic panel with a shared background
      * @param glassFactory the glass of the menu, made of {@code glassSource}: the pill's glass going over to the frosted one
      * @param pillColors the colors of the pill's glass (the input island's), the menu starts with them
      */
-    public ChannelMembershipMenu(ChatActivityChannelButtonsLayout source, PillGlass pill, SimpleActionBarMenuOverlay overlay,
+    public ChannelMembershipMenu(ChatActivityChannelButtonsLayout source, @Nullable PillGlass pill, SimpleActionBarMenuOverlay overlay,
                                  BlurredBackgroundDrawableViewFactory glassFactory, @Nullable GlassSourceCrossfade glassSource,
                                  BlurredBackgroundColorProvider menuColors, BlurredBackgroundColorProvider pillColors,
                                  Theme.ResourcesProvider resourcesProvider) {
@@ -172,21 +174,36 @@ public class ChannelMembershipMenu implements MenuOverlayHost {
 
     @Override
     public boolean getMenuItemGlassRect(@Nullable ActionBarMenuItem item, RectF out) {
-        pill.getGlassRect(out);
+        if (pill != null) {
+            pill.getGlassRect(out);
+        } else {
+            // Open above the classic panel, leaving its label and side buttons in place.
+            final float x = source.getContainer().getWidth() / 2f;
+            final float y = -dp(8);
+            out.set(x, y, x, y);
+        }
         return true;
     }
 
     @Override
+    public boolean hasGlassUnderMenu(@Nullable ActionBarMenuItem item) {
+        return pill != null;
+    }
+
+    @Nullable
+    @Override
     public View getMenuView() {
-        return source.getContainer();
+        return pill != null ? source.getContainer() : null;
     }
 
     @Override
     public void setMenuOverlay(@Nullable SimpleActionBarMenuOverlay overlay, @Nullable ActionBarMenuItem item) {
         shown = overlay != null;
-        // the overlay draws the pill's glass and its label while the menu is shown
-        source.setCenterMenuVisible(shown);
-        pill.setGlassHidden(shown);
+        if (pill != null) {
+            // the overlay draws the pill's glass and its label while the menu is shown
+            source.setCenterMenuVisible(shown);
+            pill.setGlassHidden(shown);
+        }
     }
 
     @Nullable
@@ -204,7 +221,7 @@ public class ChannelMembershipMenu implements MenuOverlayHost {
     @NonNull
     @Override
     public View getMenuHostView() {
-        return pill.getGlassOwner();
+        return pill != null ? pill.getGlassOwner() : source.getContainer();
     }
 
     @Override

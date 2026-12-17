@@ -18190,7 +18190,7 @@ public class ChatActivity extends BaseFragment implements
             // the colors of the header's menu: the same frosted glass
             final BlurredBackgroundColorProvider menuColors = actionBar != null && actionBar.getMenuGlassColorProvider() != null
                 ? actionBar.getMenuGlassColorProvider() : BlurredBackgroundProviderImpl.scrimMenuBackground(themeDelegate);
-            final org.telegram.ui.Components.ChannelMembershipMenu.PillGlass pill = new org.telegram.ui.Components.ChannelMembershipMenu.PillGlass() {
+            final org.telegram.ui.Components.ChannelMembershipMenu.PillGlass pill = NemoConfig.legacyInputPanel ? null : new org.telegram.ui.Components.ChannelMembershipMenu.PillGlass() {
                 @Override
                 public View getGlassOwner() {
                     return chatInputViewsContainer;
