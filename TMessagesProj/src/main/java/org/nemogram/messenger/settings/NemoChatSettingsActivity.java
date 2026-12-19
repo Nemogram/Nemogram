@@ -12,7 +12,6 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.RadioColorCell;
 import org.telegram.ui.Cells.TextCheckCell;
-import org.telegram.ui.Cells.TextCheckbox2Cell;
 import org.telegram.ui.Cells.ThemePreviewMessagesCell;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
@@ -36,6 +35,7 @@ public class NemoChatSettingsActivity extends BaseNemoSettingsActivity {
     private final int hideChannelBottomButtonsRow = rowId++;
     private final int hideAiButtonRow = rowId++;
     private final int doubleTapActionRow = rowId++;
+    private final int messageMenuRow = rowId++;
 
     private final int transcribeProviderRow = rowId++;
     private final int cfCredentialsRow = rowId++;
@@ -49,8 +49,6 @@ public class NemoChatSettingsActivity extends BaseNemoSettingsActivity {
     private final int unmuteVideosWithVolumeButtonsRow = rowId++;
     private final int autoPauseVideoRow = rowId++;
     private final int preferOriginalQualityRow = rowId++;
-
-    private final int messageMenuRow = 100;
 
     @Override
     public boolean onFragmentCreate() {
@@ -92,6 +90,7 @@ public class NemoChatSettingsActivity extends BaseNemoSettingsActivity {
         items.add(TextSettingsCellFactory.of(doubleTapActionRow, LocaleController.getString(R.string.DoubleTapAction), NemoConfig.doubleTapInAction == NemoConfig.doubleTapOutAction ?
                 getDoubleTapActionText(NemoConfig.doubleTapInAction) :
                 getDoubleTapActionText(NemoConfig.doubleTapInAction) + ", " + getDoubleTapActionText(NemoConfig.doubleTapOutAction)).slug("doubleTapAction"));
+        items.add(UItem.asButton(messageMenuRow, R.drawable.msg_list, LocaleController.getString(R.string.MessageMenu)).slug(NemoMessageMenuSettingsActivity.SLUG));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.PremiumPreviewVoiceToText)));
@@ -123,20 +122,6 @@ public class NemoChatSettingsActivity extends BaseNemoSettingsActivity {
         items.add(UItem.asCheck(unmuteVideosWithVolumeButtonsRow, LocaleController.getString(R.string.UnmuteVideosWithVolumeButtons)).slug("unmuteVideosWithVolumeButtons").setChecked(NemoConfig.unmuteVideosWithVolumeButtons));
         items.add(UItem.asCheck(autoPauseVideoRow, LocaleController.getString(R.string.AutoPauseVideo), LocaleController.getString(R.string.AutoPauseVideoAbout)).slug("autoPauseVideo").setChecked(NemoConfig.autoPauseVideo));
         items.add(UItem.asCheck(preferOriginalQualityRow, LocaleController.getString(R.string.PreferOriginalQuality), LocaleController.getString(R.string.PreferOriginalQualityDesc)).slug("preferOriginalQuality").setChecked(NemoConfig.preferOriginalQuality));
-        items.add(UItem.asShadow(null));
-
-        items.add(UItem.asHeader(LocaleController.getString(R.string.MessageMenu)));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 1, LocaleController.getString(R.string.DeleteDownloadedFile)).slug("showDeleteDownloadedFile").setChecked(NemoConfig.showDeleteDownloadedFile));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 2, LocaleController.getString(R.string.NoQuoteForward)).slug("showNoQuoteForward").setChecked(NemoConfig.showNoQuoteForward));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 3, LocaleController.getString(R.string.AddToSavedMessages)).slug("showAddToSavedMessages").setChecked(NemoConfig.showAddToSavedMessages));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 4, LocaleController.getString(R.string.Repeat)).slug("showRepeat").setChecked(NemoConfig.showRepeat));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 5, LocaleController.getString(R.string.TranslateMessage)).slug("showTranslate").setChecked(NemoConfig.showTranslate));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 6, LocaleController.getString(R.string.ReportChat)).slug("showReport").setChecked(NemoConfig.showReport));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 7, LocaleController.getString(R.string.MessageDetails)).slug("showMessageDetails").setChecked(NemoConfig.showMessageDetails));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 8, LocaleController.getString(R.string.CopyPhoto)).slug("showCopyPhoto").setChecked(NemoConfig.showCopyPhoto));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 9, LocaleController.getString(R.string.SetReminder)).slug("showSetReminder").setChecked(NemoConfig.showSetReminder));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 10, LocaleController.getString(R.string.QrCode)).slug("showQrCode").setChecked(NemoConfig.showQrCode));
-        items.add(TextCheckbox2CellFactory.of(messageMenuRow + 11, LocaleController.getString(R.string.OpenInExternalApp)).slug("showOpenIn").setChecked(NemoConfig.showOpenIn));
         items.add(UItem.asShadow(null));
     }
 
@@ -277,43 +262,8 @@ public class NemoChatSettingsActivity extends BaseNemoSettingsActivity {
             builder.setOnPreDismissListener(dialog -> listView.adapter.notifyItemChanged(position, PARTIAL));
             builder.setNegativeButton(LocaleController.getString(R.string.OK), null);
             builder.show();
-        } else if (id > messageMenuRow) {
-            TextCheckbox2Cell cell = ((TextCheckbox2Cell) view);
-            int menuPosition = id - messageMenuRow - 1;
-            if (menuPosition == 0) {
-                NemoConfig.toggleShowDeleteDownloadedFile();
-                cell.setChecked(NemoConfig.showDeleteDownloadedFile);
-            } else if (menuPosition == 1) {
-                NemoConfig.toggleShowNoQuoteForward();
-                cell.setChecked(NemoConfig.showNoQuoteForward);
-            } else if (menuPosition == 2) {
-                NemoConfig.toggleShowAddToSavedMessages();
-                cell.setChecked(NemoConfig.showAddToSavedMessages);
-            } else if (menuPosition == 3) {
-                NemoConfig.toggleShowRepeat();
-                cell.setChecked(NemoConfig.showRepeat);
-            } else if (menuPosition == 4) {
-                NemoConfig.toggleShowTranslate();
-                cell.setChecked(NemoConfig.showTranslate);
-            } else if (menuPosition == 5) {
-                NemoConfig.toggleShowReport();
-                cell.setChecked(NemoConfig.showReport);
-            } else if (menuPosition == 6) {
-                NemoConfig.toggleShowMessageDetails();
-                cell.setChecked(NemoConfig.showMessageDetails);
-            } else if (menuPosition == 7) {
-                NemoConfig.toggleShowCopyPhoto();
-                cell.setChecked(NemoConfig.showCopyPhoto);
-            } else if (menuPosition == 8) {
-                NemoConfig.toggleShowSetReminder();
-                cell.setChecked(NemoConfig.showSetReminder);
-            } else if (menuPosition == 9) {
-                NemoConfig.toggleShowQrCode();
-                cell.setChecked(NemoConfig.showQrCode);
-            } else if (menuPosition == 10) {
-                NemoConfig.toggleShowOpenIn();
-                cell.setChecked(NemoConfig.showOpenIn);
-            }
+        } else if (id == messageMenuRow) {
+            presentFragment(new NemoMessageMenuSettingsActivity());
         } else if (id == voiceEnhancementsRow) {
             NemoConfig.toggleVoiceEnhancements();
             if (view instanceof TextCheckCell) {

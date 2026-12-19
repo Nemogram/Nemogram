@@ -15,6 +15,7 @@ import org.nemogram.messenger.settings.BaseNemoSettingsActivity;
 import org.nemogram.messenger.settings.NemoAboutSettingsActivity;
 import org.nemogram.messenger.settings.NemoAppearanceSettingsActivity;
 import org.nemogram.messenger.settings.NemoChatSettingsActivity;
+import org.nemogram.messenger.settings.NemoMessageMenuSettingsActivity;
 import org.nemogram.messenger.settings.NemoClearUrlsSettingsActivity;
 import org.nemogram.messenger.settings.NemoEmojiSettingsActivity;
 import org.nemogram.messenger.settings.NemoExperimentalSettingsActivity;
@@ -36,6 +37,10 @@ public class SettingsHelper {
             unknown.run();
             return;
         }
+        var row = uri.getQueryParameter("r");
+        if (TextUtils.isEmpty(row)) {
+            row = uri.getQueryParameter("row");
+        }
         BaseNemoSettingsActivity fragment;
         var segment = segments.get(1);
         if (PasscodeHelper.getSettingsKey().equals(segment)) {
@@ -52,7 +57,13 @@ public class SettingsHelper {
                 case "chat":
                 case "chats":
                 case "c":
-                    fragment = new NemoChatSettingsActivity();
+                    // Older links to individual menu options used the chat settings key.
+                    fragment = NemoMessageMenuSettingsActivity.hasRow(row)
+                            ? new NemoMessageMenuSettingsActivity() : new NemoChatSettingsActivity();
+                    break;
+                case "messagemenu":
+                case "mm":
+                    fragment = new NemoMessageMenuSettingsActivity();
                     break;
                 case "clearurls":
                 case "cu":
@@ -90,10 +101,6 @@ public class SettingsHelper {
             }
         }
         callback.accept(fragment);
-        var row = uri.getQueryParameter("r");
-        if (TextUtils.isEmpty(row)) {
-            row = uri.getQueryParameter("row");
-        }
         if (!TextUtils.isEmpty(row)) {
             var rowFinal = row;
             AndroidUtilities.runOnUIThread(() -> fragment.scrollToRow(rowFinal, unknown));

@@ -189,6 +189,8 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
             return new NemoAppearanceSettingsActivity();
         } else if (icon == R.drawable.settings_chat) {
             return new NemoChatSettingsActivity();
+        } else if (icon == R.drawable.msg_list) {
+            return new NemoMessageMenuSettingsActivity();
         } else if (icon == R.drawable.story_link) {
             return new NemoClearUrlsSettingsActivity();
         } else if (icon == R.drawable.msg_sticker) {
@@ -211,6 +213,7 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
                 R.drawable.msg_sticker,
                 R.drawable.filled_premium_away,
                 R.drawable.msg_filled_blocked,
+                R.drawable.msg_list,
         };
         for (var i = 0; i < icons.length; i++) {
             var icon = icons[i];
@@ -218,6 +221,7 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
             var items = new ArrayList<UItem>();
             fragment.fillItems(items, null);
             var fragmentTitle = fragment.getActionBarTitle();
+            var parentTitle = fragment instanceof NemoMessageMenuSettingsActivity ? LocaleController.getString(R.string.Chat) : null;
             String headerText = null;
             for (var item : items) {
                 if (item.viewType == UniversalAdapter.VIEW_TYPE_HEADER) {
@@ -228,14 +232,19 @@ public class NemoSettingsActivity extends BaseNemoSettingsActivity implements Fa
                     continue;
                 }
                 if (TextUtils.isEmpty(item.slug)) continue;
-                searchResultList.add(new SearchResult(i * 1000 + item.id, item.text.toString(), null, fragmentTitle, fragmentTitle.equals(headerText) ? null : headerText, icon, () -> {
+                if (fragment instanceof NemoChatSettingsActivity && NemoMessageMenuSettingsActivity.SLUG.equals(item.slug)) {
+                    continue; // Indexed as a separate screen below.
+                }
+                var section = fragmentTitle.equals(headerText) ? null : headerText;
+                searchResultList.add(new SearchResult(i * 1000 + item.id, item.text.toString(), null,
+                        parentTitle == null ? fragmentTitle : parentTitle, parentTitle == null ? section : fragmentTitle, icon, () -> {
                     var fragment1 = createFragment(icon);
                     presentFragment(fragment1);
                     AndroidUtilities.runOnUIThread(() -> fragment1.scrollToRow(item.slug, () -> {
                     }));
                 }));
             }
-            searchResultList.add(new SearchResult(10000 + i, fragmentTitle, icon, () -> presentFragment(fragment)));
+            searchResultList.add(new SearchResult(10000 + i, fragmentTitle, parentTitle, icon, () -> presentFragment(fragment)));
         }
         searchResultList.add(new SearchResult(8000, LocaleController.getString(R.string.EmojiUseDefault), null, LocaleController.getString(R.string.ChangeChannelNameColor2), LocaleController.getString(R.string.EmojiSets), R.drawable.settings_chat, () -> {
             var fragment = new NemoEmojiSettingsActivity();
