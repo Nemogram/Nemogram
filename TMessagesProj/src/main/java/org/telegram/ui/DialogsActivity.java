@@ -13838,7 +13838,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(new SettingsActivity());
                 }));
             }
-            menuItemActions.put(DialogsMenuItems.NEMO_SETTINGS, () -> io.add(R.drawable.filled_profile_settings, getString(R.string.NemoSettings), () -> {
+            menuItemActions.put(DialogsMenuItems.NEMO_SETTINGS, () -> io.add(R.drawable.outline_nemo_settings, getString(R.string.NemoSettings), () -> {
                 presentFragment(new NemoSettingsActivity());
             }));
             if (proxyMenuSubItem != null) {

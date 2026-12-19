@@ -79,7 +79,7 @@ public class DialogsMenuItems {
             case SETTINGS:
                 return R.drawable.msg_settings_old;
             case NEMO_SETTINGS:
-                return R.drawable.filled_profile_settings;
+                return R.drawable.outline_nemo_settings;
             case PROXY:
                 return R.drawable.outline_shield_plain_24;
             default:
