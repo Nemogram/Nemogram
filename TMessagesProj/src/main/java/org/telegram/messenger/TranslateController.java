@@ -273,7 +273,6 @@ public class TranslateController extends BaseController {
      * hidden) is translated, as long as Translate Entire Chats is on (Premium) and the language isn't on Do Not Translate.
      */
     public void openedNewsTranslation(MessageObject post, String from, String to) {
-        android.util.Log.d("NEWSTR", "opened " + (post == null ? null : post.getDialogId() + "_" + post.getId()) + " " + from + ">" + to + " text=" + (post != null && post.messageOwner.translatedText != null) + " tlang=" + (post == null ? null : post.messageOwner.translatedToLanguage) + " edit=" + (post == null ? 0 : post.messageOwner.edit_date));
         if (post == null || post.messageOwner == null || TextUtils.isEmpty(from) || TextUtils.isEmpty(to) || from.equals(to)) return;
         final TLRPC.Message m = post.messageOwner;
         if (m.translatedText == null || TextUtils.isEmpty(m.translatedText.text) || !to.equals(m.translatedToLanguage)) return;
@@ -286,7 +285,6 @@ public class TranslateController extends BaseController {
         synchronized (newsTranslations) {
             newsTranslations.put(dialogId + "_" + m.id, t);
         }
-        android.util.Log.d("NEWSTR", "premium=" + getUserConfig().isPremium() + " chatTr=" + isChatTranslateEnabled() + " avail=" + isFeatureAvailable(dialogId) + " hasSetting=" + translatingDialogs.indexOfKey(dialogId) + " hidden=" + isTranslateDialogHidden(dialogId) + " restricted=" + isLanguageRestricted(from) + " chatTo=" + getDialogTranslateTo(dialogId));
         if (!getUserConfig().isPremium() || !isChatTranslateEnabled() || !isFeatureAvailable(dialogId)) return;
         if (translatingDialogs.indexOfKey(dialogId) >= 0 || isTranslateDialogHidden(dialogId) || isLanguageRestricted(from)) return;
         synchronized (this) {
@@ -320,7 +318,6 @@ public class TranslateController extends BaseController {
             if (newsTranslations.isEmpty()) return false;
             t = newsTranslations.get(MessageObject.getDialogId(m) + "_" + m.id);
         }
-        android.util.Log.d("NEWSTR", "apply " + MessageObject.getDialogId(m) + "_" + m.id + " found=" + (t != null) + " edit=" + m.edit_date + "/" + (t == null ? 0 : t.editDate) + " has=" + (m.translatedText != null) + " tlang=" + m.translatedToLanguage + " chatTo=" + getDialogTranslateTo(MessageObject.getDialogId(m)) + " translating=" + isTranslatingDialog(MessageObject.getDialogId(m)));
         if (t == null || t.editDate != m.edit_date) return false;
         if (m.translatedText != null && t.to.equals(m.translatedToLanguage)) return false;
         // only into the language the chat is translated into
@@ -331,14 +328,6 @@ public class TranslateController extends BaseController {
         if (m.originalLanguage == null) m.originalLanguage = t.from;
         getMessagesStorage().updateMessageCustomParams(MessageObject.getDialogId(m), m);
         return true;
-    }
-
-    /** debug: the News translation kept for this message, if any */
-    public TLRPC.TL_textWithEntities newsTranslationText(TLRPC.Message m) {
-        synchronized (newsTranslations) {
-            NewsTranslation t = newsTranslations.get(MessageObject.getDialogId(m) + "_" + m.id);
-            return t == null ? null : t.text;
-        }
     }
 
     private int hash(MessageObject messageObject) {

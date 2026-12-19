@@ -53,7 +53,6 @@ public class NewsAds {
         public String afterKey;
         /** Reported or hidden: its row leaves the feed, its place still counts for the next ad's gap. */
         public boolean hidden;
-        boolean viewed;
 
         Ad(TLRPC.TL_sponsoredMessage message) {
             this.id = nextId++;
@@ -153,22 +152,6 @@ public class NewsAds {
         /** The feed was loaded anew from its top: the placed ads go with its old posts; the waiting ones stay. */
         public void clearPlacements() {
             placed.clear();
-        }
-
-        public void markViewed(Ad ad) {
-            if (ad == null || ad.viewed) return;
-            ad.viewed = true;
-            TLRPC.TL_messages_viewSponsoredMessage req = new TLRPC.TL_messages_viewSponsoredMessage();
-            req.random_id = ad.message.random_id;
-            ConnectionsManager.getInstance(account).sendRequest(req, null);
-        }
-
-        public void markClicked(Ad ad, boolean media) {
-            if (ad == null) return;
-            TLRPC.TL_messages_clickSponsoredMessage req = new TLRPC.TL_messages_clickSponsoredMessage();
-            req.random_id = ad.message.random_id;
-            req.media = media;
-            ConnectionsManager.getInstance(account).sendRequest(req, null);
         }
     }
 

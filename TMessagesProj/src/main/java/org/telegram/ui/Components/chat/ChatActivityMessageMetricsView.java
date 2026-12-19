@@ -75,11 +75,11 @@ public class ChatActivityMessageMetricsView extends View implements ViewTreeObse
         this.dialogId = dialogId;
         this.root = root;
         this.list = list;
-        timed = FeedReports.timed(chat.getCurrentAccount());
+        timed = FeedReports.timed();
         channel = ChatObject.isChannelAndNotMegaGroup(chat.getCurrentChat());
         surface = FeedTelemetry.place(dialogId, channel, chat.isComments, UserObject.isBot(chat.getCurrentUser()),
             dialogId == UserConfig.getInstance(chat.getCurrentAccount()).getClientUserId());
-        if (!surface.equals("saved")) reads = new FeedReports.Reads(chat.getCurrentAccount(), surface);
+        if (!surface.equals("saved")) reads = new FeedReports.Reads(surface);
     }
 
     public void setViewportPadding(float left, float top, float right, float bottom) {
@@ -152,7 +152,7 @@ public class ChatActivityMessageMetricsView extends View implements ViewTreeObse
         }
         playing = play ? message : null;
         timed.begin(event, action.equals("open_media"), play || PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible());
-        FeedReports.hold(chat.getCurrentAccount(), event, ivUrl); // a kill sends it untimed
+        FeedReports.hold(event, ivUrl);
         startTick(100);
     }
 

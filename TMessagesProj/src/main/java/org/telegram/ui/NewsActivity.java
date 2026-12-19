@@ -24,7 +24,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.VelocityTracker;
@@ -191,10 +190,8 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     private final HashMap<String, MorphValue> showMore = new HashMap<>();
     // What each list keeps in place while its rows change height.
     private final Anchor[] anchors = new Anchor[3];
-    // Each list's reads (For you feed, Added added, the search's search), and the action timed until the user is back.
-    private final FeedReports.Reads[] reads = new FeedReports.Reads[3];
-    private final Runnable telemetryTick = this::telemetryTick;
-    private final FeedTelemetry.Timed timed = FeedReports.timed(currentAccount);
+    private final Runnable sessionTick = this::sessionTick;
+    private final FeedTelemetry.Timed timed = FeedReports.timed();
     private String timedLink;
     private boolean wasSelected;
     private int lastSelectedPage = -1;
@@ -263,8 +260,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         // [NEWS-SETTINGS] the saved settings without loading a feed; News opens on the tab the user left it on
         shownTab = NewsSettings.isOpenAdded(currentAccount) ? 1 : 0;
         NewsSettings.load(currentAccount);
-        for (int i = 0; i < reads.length; i++) reads[i] = new FeedReports.Reads(currentAccount, surface(i));
-        AndroidUtilities.runOnUIThread(telemetryTick, 100);
+        AndroidUtilities.runOnUIThread(sessionTick, 100);
         FeedReports.resume(currentAccount);
         return true;
     }
@@ -377,19 +373,9 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                 updateListPaddings();
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             }
-            // The user's own touch, wheel or key on News (the main tab bar is not News's).
             @Override public boolean dispatchTouchEvent(MotionEvent ev) {
-                for (FeedReports.Reads r : reads) r.tracker.userActivity();
                 timed.touch(ev.getDownTime());
                 return super.dispatchTouchEvent(ev);
-            }
-            @Override public boolean dispatchGenericMotionEvent(MotionEvent ev) {
-                if (ev.getActionMasked() == MotionEvent.ACTION_SCROLL) for (FeedReports.Reads r : reads) r.tracker.userActivity();
-                return super.dispatchGenericMotionEvent(ev);
-            }
-            @Override public boolean dispatchKeyEvent(KeyEvent event) {
-                for (FeedReports.Reads r : reads) r.tracker.userActivity();
-                return super.dispatchKeyEvent(event);
             }
         };
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
@@ -736,11 +722,9 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                 }
                 if (dy >= 0 && list.layoutManager.findLastVisibleItemPosition() >= list.adapter.getItemCount() - 5 && !state.error) loadFeed(page, false);
                 if (page == 1) markVisibleRead(state);
-                // [NEWS-MORPH] A morph relayouts the list every frame: the reads follow on the telemetry tick and the
-                // prefetch once the rows have landed (onMorphEnd), not for every in-between layout.
+                // Wait for the morph to finish before prefetching the new rows.
                 if (isMorphRunning()) return;
                 translateVisible(page);
-                updateReads(page);
                 prefetch(page);
                 placeAds(page);
             }
@@ -2126,9 +2110,8 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         prefetches.clear();
         hidePreviewBlur(); // News dropped under its preview (news_feed turned off): the tab bar comes back
         destroyed = true;
-        AndroidUtilities.cancelRunOnUIThread(telemetryTick);
+        AndroidUtilities.cancelRunOnUIThread(sessionTick);
         timed.close();
-        for (FeedReports.Reads r : reads) r.finish();
         mode.cancel();
         for (MorphValue value : rowModes.values()) value.cancel();
         for (MorphValue value : showMore.values()) value.cancel();
@@ -2575,30 +2558,9 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         if (queue.pending.isEmpty() && (last == null || posts.indexOf(last.afterKey) <= lastLaidOut && !state.endReached)) requestAds(page);
     }
 
-    /** An ad at least half on screen is viewed, once. */
-    private void markAdsViewed(int page) {
-        NewsAds.Queue queue = adQueue(page);
-        UniversalRecyclerView list = feeds[page].list;
-        if (queue == null || list == null) return;
-        int top = list.getPaddingTop(), bottom = list.getHeight() - list.getPaddingBottom();
-        for (int i = 0; i < list.getChildCount(); i++) {
-            View child = list.getChildAt(i);
-            if (!(child instanceof FeedAdCell) || child.getHeight() <= 0 || ((FeedAdCell) child).isScrimHidden()) continue;
-            int visible = Math.min(bottom, child.getBottom()) - Math.max(top, child.getTop());
-            if (visible * 2 >= child.getHeight()) queue.markViewed(((FeedAdCell) child).getAd());
-        }
-    }
-
-    private NewsAds.Queue queueOf(NewsAds.Ad ad) {
-        for (NewsAds.Queue queue : adQueues) if (queue != null && (queue.placed.contains(ad) || queue.pending.contains(ad))) return queue;
-        return null;
-    }
-
     /** The ad's link, as a channel's ad opens it. */
     private void openAd(NewsAds.Ad ad) {
         if (ad == null || TextUtils.isEmpty(ad.url) || getParentActivity() == null) return;
-        NewsAds.Queue queue = queueOf(ad);
-        if (queue != null) queue.markClicked(ad, false);
         Browser.openUrl(getParentActivity(), Uri.parse(ad.url), true, false, false, null, null, false, getMessagesController().config.sponsoredLinksInappAllow.get(), false);
     }
 
@@ -3123,16 +3085,8 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         return list instanceof FeedList && ((FeedList) list).isSwipeCandidate();
     }
 
-    // MARK: read metrics and feed events (reads.md, the iOS client's rules)
-
-    /**
-     * Every 100 ms (400 ms while away). A list's reads count while at least half of it is on screen (the pager's and the
-     * main tabs' slides, the search's fade), nothing is over News (a screen, a sheet, a dialog, the viewer, the lock) and the app is
-     * in the foreground; leaving ends them. A timed action ends when the user is back: News, selected and visible, active
-     * again after the action began and left; its media viewer closed (whatever covers News next); News no longer the
-     * selected tab.
-     */
-    private void telemetryTick() {
+    /** Keep tab transitions and double-tap handling independent of reporting. */
+    private void sessionTick() {
         MainTabsActivity tabs = null;
         if (getParentLayout() != null) for (BaseFragment f : getParentLayout().getFragmentStack()) if (f instanceof MainTabsActivity) tabs = (MainTabsActivity) f;
         boolean selected = tabs != null && tabs.getCurrentVisibleFragment() == this;
@@ -3143,55 +3097,8 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         // [NEWS-ADS] News opened again: a new session of the feed, where a tab that had no ads asks again.
         if (selected && !wasSelected) for (NewsAds.Queue queue : adQueues) if (queue != null) queue.newSession();
         wasSelected = selected;
-        boolean counting = false;
-        for (int page = 0; page < reads.length; page++) {
-            boolean on = visible && FeedReports.isHalfOnScreen(feeds[page].list);
-            counting |= on;
-            if (on) markAdsViewed(page);
-            updateReads(page);
-            reads[page].tracker.setActive(on);
-            reads[page].tracker.tick();
-        }
-        AndroidUtilities.runOnUIThread(telemetryTick, counting || active ? 100 : 400);
+        AndroidUtilities.runOnUIThread(sessionTick, active ? 100 : 400);
     }
-
-    /**
-     * The list's posts in the viewport the header, the floating tab bar and the keyboard leave, with the pull-to-refresh
-     * shift; an album keyed by its grouped id; each row measured as it shows (a card, a cut text, the whole post), that
-     * layout its role (P3).
-     */
-    private void updateReads(int page) {
-        FeedState state = feeds[page];
-        ArrayList<FeedTelemetry.Entry> entries = new ArrayList<>();
-        UniversalRecyclerView list = state.list;
-        for (int i = 0; list != null && i < list.getChildCount(); i++) {
-            View child = list.getChildAt(i);
-            // A row still fading in after a load (the cascade) is not in view yet.
-            if (!(child instanceof FeedItemCell) || ((FeedItemCell) child).getMessage() == null || child.getAlpha() < .5f) continue;
-            FeedItemCell cell = (FeedItemCell) child;
-            MessageObject post = cell.getMessage();
-            float top = list.getTranslationY() + child.getY();
-            FeedTelemetry.Attribution rec = slate(state, post);
-            FeedTelemetry.Entry entry = FeedTelemetry.inView(post.getDialogId(), postId(state, post), post.messageOwner.grouped_id, top, top + child.getHeight(),
-                list.getPaddingTop(), list.getHeight() - Math.max(list.getPaddingBottom(), imeHeight), (rec != null ? rec : NO_SLATE).with(layout(page, cell)));
-            if (entry != null) entries.add(entry);
-        }
-        reads[page].tracker.update(entries);
-    }
-
-    /**
-     * The row's layout where its expand, its Show more and the mode take it (an animation belongs to the new one): a
-     * change ends its read and starts the next at once (P1).
-     */
-    private String layout(int page, FeedItemCell cell) {
-        MessageObject message = cell.getMessage();
-        if (!isRowExpanded(page, message)) return "card";
-        MorphValue more = showMore.get(postKey(page, message));
-        return cell.canShowMore() && (more == null || more.target < 1f) ? "cut" : "whole";
-    }
-
-    // A read with no slate: no id, no rank, its layout as role (reads.md §5).
-    private static final FeedTelemetry.Attribution NO_SLATE = new FeedTelemetry.Attribution(null, 0, null);
 
     /**
      * A post's slate in its list, the For you or search answer's id and the item's rank; null on Added and for an answer
@@ -3238,7 +3145,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     /** An action timed until the user is back (FeedTelemetry.Timed; leaving the tab ends it too). */
     private void beginTimed(FeedTelemetry.Event event, boolean media, String ivUrl) {
         timed.begin(event, media, PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible());
-        FeedReports.hold(currentAccount, event, ivUrl); // a kill sends it untimed
+        FeedReports.hold(event, ivUrl);
     }
 
     /** A row's height at a progress (-1: where it is now), unrounded; other rows their height. */

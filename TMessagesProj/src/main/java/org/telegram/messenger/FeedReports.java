@@ -16,30 +16,17 @@ import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.BubbleActivity;
 import org.telegram.ui.Components.ForegroundDetector;
 import org.telegram.ui.LaunchActivity;
-import org.telegram.ui.MainTabsActivity;
 import org.telegram.ui.PhotoViewer;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
 
-/** FeedTelemetry on the app: a screen's reads sent per channel, and each user's feed-event outbox. */
+/** Screen activity stays in memory. Only deliberate feedback goes to the server. */
 public final class FeedReports {
 
     /** The screen's own activity (the app, or a bubble) is in the foreground, and nothing is over the screen. */
     public static boolean isVisible(BaseFragment screen) {
         Activity activity = screen == null ? null : screen.getParentActivity();
         return !(activity instanceof BubbleActivity ? ApplicationLoader.externalInterfacePaused : ApplicationLoader.mainInterfacePaused) && !isCovered(screen);
-    }
-
-    /** `screen` is visible, or the selected tab of a visible MainTabsActivity. */
-    public static boolean isOnView(BaseFragment screen) {
-        if (screen.getParentLayout() != null) for (BaseFragment f : screen.getParentLayout().getFragmentStack()) {
-            if (f instanceof MainTabsActivity && ((MainTabsActivity) f).getCurrentVisibleFragment() == screen) return isVisible(f) && !hasDialog(screen);
-        }
-        return isVisible(screen);
     }
 
     /**
@@ -119,104 +106,27 @@ public final class FeedReports {
         return screens.isLatest(account, screen) && longAwayEnded <= visit.since;
     }
 
-    /** A screen's reads: its tracker, whose finished reads go per channel, at most 100 a call (messages.reportReadMetrics), a second after the first. */
-    public static final class Reads implements FeedTelemetry.Reads.Sink {
+    /** Local chat debug overlay only. News sync uses feed.readFeed separately. */
+    public static final class Reads {
         public final FeedTelemetry.Reads tracker;
-        private final int account;
-        private final String owner;
-        private final ArrayList<FeedTelemetry.Metric> pending = new ArrayList<>();
-        private final Runnable flush = this::flush;
 
-        /** `surface`: the place's (FeedTelemetry.place), or News's page. */
-        public Reads(int account, String surface) {
-            this.account = account;
-            owner = owner(account);
-            tracker = new FeedTelemetry.Reads(SystemClock::uptimeMillis, surface, this); // stops in deep sleep, as iOS's uptime
+        public Reads(String surface) {
+            tracker = new FeedTelemetry.Reads(SystemClock::uptimeMillis, surface, metric -> {});
         }
 
-        @Override public void add(FeedTelemetry.Metric metric) {
-            metric.eventTime = now(account);
-            if (pending.isEmpty()) AndroidUtilities.runOnUIThread(flush, 1000);
-            pending.add(metric);
-        }
-
-        /** The screen is gone: its reads end and go now. */
         public void finish() {
             tracker.setActive(false);
-            flush();
         }
-
-        private void flush() {
-            AndroidUtilities.cancelRunOnUIThread(flush);
-            int now = (int) (SystemClock.elapsedRealtime() / 1000);
-            cancel(inFlight.due(now));
-            // One call per peer as sent: a channel, or one forward's inputPeerChannelFromMessage (reads.md §6).
-            LinkedHashMap<String, ArrayList<FeedTelemetry.Metric>> byPeer = new LinkedHashMap<>();
-            HashMap<String, TLRPC.InputPeer> peers = new HashMap<>();
-            for (FeedTelemetry.Metric m : pending) {
-                TLRPC.InputPeer peer = peer(account, m.dialogId, 0, m.via, m.viaMsg);
-                if (peer == null) continue;
-                String key = m.dialogId + (peer instanceof TLRPC.TL_inputPeerChannelFromMessage ? "/" + m.via + ":" + m.viaMsg : "");
-                if (!byPeer.containsKey(key)) byPeer.put(key, new ArrayList<>());
-                byPeer.get(key).add(m);
-                peers.put(key, peer);
-            }
-            pending.clear();
-            for (String key : byPeer.keySet()) for (List<FeedTelemetry.Metric> call : FeedTelemetry.calls(byPeer.get(key))) {
-                TLRPC.TL_messages_reportReadMetrics req = new TLRPC.TL_messages_reportReadMetrics();
-                req.peer = peers.get(key);
-                req.metrics = new ArrayList<>();
-                for (FeedTelemetry.Metric m : call) {
-                    TLRPC.TL_inputMessageReadMetric t = new TLRPC.TL_inputMessageReadMetric();
-                    t.msg_id = m.msgId;
-                    t.view_id = m.viewId;
-                    t.time_in_view_ms = m.inView;
-                    t.active_time_in_view_ms = m.active;
-                    t.height_to_viewport_ratio_permille = m.height;
-                    t.seen_range_ratio_permille = m.seen;
-                    t.flags = 8 | 16;
-                    t.surface = m.surface;
-                    t.event_time = m.eventTime;
-                    if (m.attr != null) { // the rank only with an id (the API's rank 0 is "outside the slate")
-                        t.flags |= (m.attr.role != null ? 4 : 0) | (m.attr.id != null ? 1 | 2 : 0);
-                        t.recommendation_id = m.attr.id != null ? m.attr.id : 0;
-                        t.recommendation_rank = m.attr.rank;
-                        t.recommendation_role = m.attr.role;
-                    }
-                    req.metrics.add(t);
-                }
-                // At most once (O7): no resend by tgnet on a server error or a flood wait, none held past the hour (the
-                // age). Not sent if the screen's user has signed out (or another is in the slot).
-                sendAs(owner, account, req, (response, error) -> {}, ConnectionsManager.RequestFlagFailOnServerErrors, now + 3600);
-            }
-        }
-    }
-
-    // The (channel, post) pairs given a list_view in this app session, per account.
-    private static final HashMap<Integer, HashSet<String>> listViewsSent = new HashMap<>();
-
-    /** A chat list's views (UI thread): each list_view an action through the outbox, timed at its standstill's start. */
-    public static FeedTelemetry.ListViews listViews(int account) {
-        if (!listViewsSent.containsKey(account)) listViewsSent.put(account, new HashSet<>());
-        return new FeedTelemetry.ListViews(SystemClock::uptimeMillis, listViewsSent.get(account), (dialogId, msgId, start, end) -> {
-            TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-dialogId);
-            FeedTelemetry.Event e = new FeedTelemetry.Event(dialogId, chat != null && !chat.min ? chat.access_hash : 0, msgId, "list_view", null, "chat_list", null,
-                now(account) - (int) ((SystemClock.uptimeMillis() - start) / 1000), Utilities.random.nextLong());
-            e.duration = (int) (end - start);
-            event(account, e);
-        });
     }
 
     private static final DispatchQueue queue = new DispatchQueue("feedEvents");
     // Per user and backend, not per account slot: a user's queued events never go out under the next one in the slot.
     private static final HashMap<String, FeedTelemetry.Outbox> outboxes = new HashMap<>();
 
-    /** An action on a post: logged now, then batched, persisted and retried by the user's outbox (messages.reportFeedEvents). */
+    /** The only network actions are taps on Interesting and Not interested. */
     public static void event(int account, FeedTelemetry.Event event) {
-        enqueue(owner(account), event);
-    }
-
-    private static void enqueue(String owner, FeedTelemetry.Event event) {
+        if (!event.isFeedback()) return;
+        String owner = owner(account);
         if (owner != null) queue.postRunnable(() -> outbox(owner).enqueue(event));
     }
 
@@ -233,22 +143,19 @@ public final class FeedReports {
     private static FeedTelemetry.Event ivEvent;
     private static String ivUrl;
 
-    /** A screen's timed actions (FeedTelemetry.Timed owns the one under way): each held in its user's outbox at its tap, so a kill sends it untimed. */
-    public static FeedTelemetry.Timed timed(int account) {
-        String owner = owner(account);
+    /** Keep action timing local so link handling and double-tap detection still work. */
+    public static FeedTelemetry.Timed timed() {
         return new FeedTelemetry.Timed(SystemClock::uptimeMillis, (event, duration) -> {
-            if (event == ivEvent) ivEvent = null;
-            event.duration = duration;
-            enqueue(owner, event);
+            if (event == ivEvent) {
+                ivEvent = null;
+                ivUrl = null;
+            }
         });
     }
 
-    public static void hold(int account, FeedTelemetry.Event event, String url) {
+    public static void hold(FeedTelemetry.Event event, String url) {
         ivEvent = url != null ? event : null;
         ivUrl = url;
-        String owner = owner(account);
-        FeedTelemetry.Event copy = FeedTelemetry.Event.decode(event.encode());
-        if (owner != null) queue.postRunnable(() -> outbox(owner).hold(copy));
     }
 
     /** Browser.openUrl's Instant View answer for `url`: if it fell back to the browser, the open_iv of that link is an external link. */
@@ -266,28 +173,19 @@ public final class FeedReports {
     private static final FeedTelemetry.InFlight inFlight = new FeedTelemetry.InFlight();
 
     /** On the UI thread, where every logout runs: sends `req` if `owner` is still signed in to `account`; its token, or 0. */
-    private static int sendAs(String owner, int account, TLObject req, RequestDelegate done, int flags, int cancelAt) {
+    private static int sendAs(String owner, int account, TLObject req, RequestDelegate done) {
         if (owner == null || !owner.equals(owner(account))) return 0;
         int[] token = {0};
         token[0] = ConnectionsManager.getInstance(account).sendRequestSync(req, (response, error) -> {
             AndroidUtilities.runOnUIThread(() -> inFlight.answered(account, token[0]));
             done.run(response, error);
-        }, null, null, flags, ConnectionsManager.DEFAULT_DATACENTER_ID, ConnectionsManager.ConnectionTypeGeneric, true);
-        inFlight.add(account, token[0], cancelAt);
+        }, null, null, ConnectionsManager.RequestFlagFailOnServerErrors, ConnectionsManager.DEFAULT_DATACENTER_ID, ConnectionsManager.ConnectionTypeGeneric, true);
+        inFlight.add(account, token[0]);
         return token[0];
     }
 
-    private static void cancel(List<int[]> requests) {
-        for (int[] r : requests) ConnectionsManager.getInstance(r[0]).cancelRequest(r[1], false);
-    }
-
     private static void cancelSent(int account, int token) {
-        cancel(inFlight.take(account, token));
-    }
-
-    /** ConnectionsManager.onConnectionStateChanged (UI thread): a drop cancels the account's reads in flight (O7). */
-    public static void connectionChanged(int account, int state) {
-        if (state != ConnectionsManager.ConnectionStateConnected && state != ConnectionsManager.ConnectionStateUpdating) cancel(inFlight.dropped(account));
+        for (int[] r : inFlight.take(account, token)) ConnectionsManager.getInstance(account).cancelRequest(r[1], false);
     }
 
     /** MessagesController.performLogout (UI thread): our requests still queued go nowhere. The user's outbox stays on
@@ -353,56 +251,31 @@ public final class FeedReports {
         }
         @Override public String load() { return prefs().getString("outbox" + owner, ""); }
         @Override public void save(String data) { prefs().edit().putString("outbox" + owner, data).apply(); }
-        @Override public void log(String text) {}
 
-        @Override public Runnable send(List<FeedTelemetry.Event> batch, FeedTelemetry.Outbox.Done done) {
+        @Override public Runnable send(FeedTelemetry.Event feedback, FeedTelemetry.Outbox.Done done) {
             int account = -1; // the slot the user is signed in to now (none: kept, up to the hour)
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) if (owner.equals(owner(a))) account = a;
             if (account < 0) {
                 queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.RETRY), 0);
                 return null;
             }
-            TLRPC.TL_messages_reportFeedEvents events = new TLRPC.TL_messages_reportFeedEvents();
-            TLObject req = events;
-            for (FeedTelemetry.Event e : batch) {
-                TLRPC.InputPeer peer = peer(account, e.dialogId, e.accessHash, e.via, e.viaMsg);
-                if (peer == null) {
-                    queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.REFUSED), 0);
-                    return null;
-                }
-                if (e.isCall()) { // feed.likePost / feed.dislikePost: a call of its own (the outbox sends it alone)
-                    TL_feed.TL_feed_likePost like = new TL_feed.TL_feed_likePost();
-                    TL_feed.TL_feed_dislikePost dislike = new TL_feed.TL_feed_dislikePost();
-                    like.peer = dislike.peer = peer;
-                    like.msg_id = dislike.msg_id = e.msgId;
-                    req = e.action.equals(FeedTelemetry.Event.LIKE) ? like : dislike;
-                    break;
-                }
-                TLRPC.TL_inputFeedEvent t = new TLRPC.TL_inputFeedEvent();
-                t.peer = peer;
-                t.msg_id = e.msgId;
-                t.action = e.action;
-                t.surface = e.surface;
-                t.flags = 32 | 64;
-                if (e.attr != null) {
-                    t.flags |= (e.attr.role != null ? 4 : 0) | (e.attr.id != null ? 1 | 2 : 0);
-                    t.recommendation_id = e.attr.id != null ? e.attr.id : 0;
-                    t.recommendation_rank = e.attr.rank;
-                    t.recommendation_role = e.attr.role;
-                }
-                if (e.kind != null) {
-                    t.flags |= 8;
-                    t.kind = e.kind;
-                }
-                if (e.duration != null) {
-                    t.flags |= 16;
-                    t.duration_ms = e.duration;
-                }
-                t.event_time = e.eventTime;
-                t.random_id = e.randomId;
-                events.events.add(t);
+            TLRPC.InputPeer peer = peer(account, feedback.dialogId, feedback.accessHash, feedback.via, feedback.viaMsg);
+            if (peer == null || !feedback.isFeedback()) {
+                queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.REFUSED), 0);
+                return null;
             }
-            TLObject request = req;
+            final TLObject request;
+            if (FeedTelemetry.Event.LIKE.equals(feedback.action)) {
+                TL_feed.TL_feed_likePost like = new TL_feed.TL_feed_likePost();
+                like.peer = peer;
+                like.msg_id = feedback.msgId;
+                request = like;
+            } else {
+                TL_feed.TL_feed_dislikePost dislike = new TL_feed.TL_feed_dislikePost();
+                dislike.peer = peer;
+                dislike.msg_id = feedback.msgId;
+                request = dislike;
+            }
             // The user check and the send on the UI thread, where logouts run; the outbox's timeout cancels it.
             int slot = account;
             int[] token = {0};
@@ -410,7 +283,7 @@ public final class FeedReports {
                 token[0] = sendAs(owner, slot, request, (response, error) -> {
                     int result = FeedTelemetry.Outbox.classify(error != null ? error.text : null, error != null ? error.code : 0, response instanceof TLRPC.TL_boolTrue);
                     queue.postRunnable(() -> done.done(result), 0);
-                }, ConnectionsManager.RequestFlagFailOnServerErrors, 0);
+                });
                 if (token[0] == 0) queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.RETRY), 0); // signed out meanwhile
             });
             return () -> AndroidUtilities.runOnUIThread(() -> {

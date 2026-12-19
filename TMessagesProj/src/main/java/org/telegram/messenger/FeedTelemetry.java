@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Read metrics and feed events (reads.md), as the iOS client. Plain Java on injected clocks.
+ * Local view state and delivery of explicit News feedback.
  */
 public final class FeedTelemetry {
 
@@ -379,51 +379,6 @@ public final class FeedTelemetry {
         }
     }
 
-    /**
-     * The chat list's views (reads.md §6, O2): a channel row with an unread post whole on screen 2 s or more while the
-     * list stands still is one list_view, given when that ends with its own start and end, once per (channel, post) in
-     * `sent` (the app session's). A row moved by a new message starts again; a row gone ends. `still` at every check while
-     * the list stands on screen, with the rows then; `moved` once it scrolls, is covered or left. Never a read.
-     */
-    public static final class ListViews {
-        public interface Sink { void add(long dialogId, int msgId, long start, long end); }
-
-        static final long STILL = 2000;
-        private final Clock clock;
-        private final HashSet<String> sent;
-        private final Sink sink;
-        private HashMap<String, long[]> rows = new LinkedHashMap<>(); // {dialog id, post, y, since}
-
-        public ListViews(Clock clock, HashSet<String> sent, Sink sink) {
-            this.clock = clock;
-            this.sent = sent;
-            this.sink = sink;
-        }
-
-        /** `rows`: {the channel's dialog id, the previewed post's id, the row's y}. */
-        public void still(List<long[]> rows) {
-            long now = clock.now();
-            HashMap<String, long[]> next = new LinkedHashMap<>();
-            for (long[] row : rows) {
-                long[] was = this.rows.remove(row[0] + ":" + row[1]);
-                if (was != null && was[2] != row[2]) end(was, now);
-                next.put(row[0] + ":" + row[1], was != null && was[2] == row[2] ? was : new long[] {row[0], row[1], row[2], now});
-            }
-            moved();
-            this.rows = next;
-        }
-
-        public void moved() {
-            long now = clock.now();
-            for (long[] row : rows.values()) end(row, now);
-            rows = new LinkedHashMap<>();
-        }
-
-        private void end(long[] row, long now) {
-            if (now - row[3] >= STILL && sent.add(row[0] + ":" + row[1])) sink.add(row[0], (int) row[1], row[3], now);
-        }
-    }
-
     /** A double tap is one event: the same link again within a second of its first tap (News's rule, NewsActivity.onLink). */
     public static final class SameLink {
         private String url;
@@ -531,9 +486,9 @@ public final class FeedTelemetry {
         }
     }
 
-    /** An action for messages.reportFeedEvents, with its channel's access hash: a send needs no lookup. */
+    /** A local action or a post rating. Only ratings may leave the device. */
     public static final class Event {
-        /** Interesting / Not interested: their own calls, through the outbox as the events (reads.md §5), each sent alone. */
+        /** Only explicit feedback has its own request and can enter the persistent outbox. */
         public static final String LIKE = "feed.likePost", DISLIKE = "feed.dislikePost";
         public final long dialogId, accessHash, randomId;
         public final int msgId;
@@ -557,7 +512,7 @@ public final class FeedTelemetry {
             this.randomId = randomId;
         }
 
-        public boolean isCall() { return action.equals(LIKE) || action.equals(DISLIKE); }
+        public boolean isFeedback() { return LIKE.equals(action) || DISLIKE.equals(action); }
 
         @Override public String toString() {
             return action + (kind != null ? "(" + kind + ")" : "") + " " + -dialogId + ":" + msgId + " " + surface
@@ -583,26 +538,9 @@ public final class FeedTelemetry {
         private static String nul(String s) { return s.equals("null") ? null : s; }
     }
 
-    /** At most this many reads or events in one call: the backend refuses a call over its flood limit (600 a minute) whole. */
-    public static final int MAX_CALL = 100;
-
-    /** `items` in calls of at most MAX_CALL, in order: the rest go in the next call. */
-    public static <T> List<List<T>> calls(List<T> items) {
-        ArrayList<List<T>> calls = new ArrayList<>();
-        for (int i = 0; i < items.size(); i += MAX_CALL) calls.add(items.subList(i, Math.min(items.size(), i + MAX_CALL)));
-        return calls;
-    }
-
-    /**
-     * messages.reportFeedEvents' persisted outbox (reads.md §5). A batch goes 1 s after an action, at most MAX_CALL events, a
-     * call alone. A refusal (`false`, or an RPC error the transport does not retry: a 4xx but a flood wait) halves the
-     * batch until the event is refused alone; such an event goes alone after the others, never delaying them, and is
-     * dropped at its third refusal. `ACCESS_DENIED` drops the whole batch. A timeout, a 5xx or no network retries the same
-     * batch with a backoff (2 s · 2^n, at most 256 s; no answer in 60 s: 2 s); a flood wait is waited out. Any event older
-     * than an hour (a timed one by its end) is dropped before every send.
-     */
+    /** Per-user retry queue for explicit feedback. Each rating is a separate request. */
     public static final class Outbox {
-        /** A batch's result; a value >= 0 is FLOOD_WAIT_X's X. NO_ANSWER: none within ANSWER_TIMEOUT. */
+        /** A request's result; a value >= 0 is FLOOD_WAIT_X's X. NO_ANSWER: none within ANSWER_TIMEOUT. */
         public static final int ACCEPTED = -1, DENIED = -2, REFUSED = -3, RETRY = -4, NO_ANSWER = -5;
         static final int MAX_AGE = 3600;
         static final long ANSWER_TIMEOUT = 60_000;
@@ -615,29 +553,26 @@ public final class FeedTelemetry {
             void cancel(Runnable r);
             int wallSeconds();
             /** Sends; returns what cancels the request (or null), run if no answer comes in time. */
-            Runnable send(List<Event> batch, Done done);
+            Runnable send(Event feedback, Done done);
             String load();
             void save(String data);
-            void log(String text);
         }
 
         private final Env env;
-        private final long batchDelay, retryDelay;
+        private final long sendDelay, retryDelay;
         private final ArrayList<Event> events = new ArrayList<>();
         private final HashMap<Long, Integer> refusals = new HashMap<>(); // per event refused alone
         private final Runnable flush = this::flush;
         private boolean loaded, sending, timer, cuttable; // cuttable: the timer is the backoff of events refused alone
-        private int failures, batchLimit = MAX_CALL, generation;
-        // A timed action under way, stored as a "~" line: if the app dies before it ends, the next load sends it untimed.
-        private Event held;
+        private int failures, generation;
 
-        public Outbox(Env env, long batchDelay, long retryDelay) {
+        public Outbox(Env env, long sendDelay, long retryDelay) {
             this.env = env;
-            this.batchDelay = batchDelay;
+            this.sendDelay = sendDelay;
             this.retryDelay = retryDelay;
         }
 
-        /** The answer to a batch: `error` is null for a response, `accepted` its value. */
+        /** The answer to a request: `error` is null for a response, `accepted` its value. */
         public static int classify(String error, int code, boolean accepted) {
             if (error == null) return accepted ? ACCEPTED : REFUSED;
             if (error.equals("ACCESS_DENIED")) return DENIED;
@@ -650,16 +585,9 @@ public final class FeedTelemetry {
             return REFUSED;
         }
 
-        /** A timed action began; its end (`enqueue`) replaces it. */
-        public void hold(Event event) {
-            load();
-            held = event;
-            save();
-        }
-
         public void enqueue(Event event) {
+            if (!event.isFeedback()) return;
             load();
-            if (held != null && held.randomId == event.randomId) held = null;
             events.add(event);
             save();
             // Behind events refused alone the new one goes now, not after their backoff (but a flood wait).
@@ -668,7 +596,7 @@ public final class FeedTelemetry {
                 timer = false;
                 cuttable = false;
             }
-            schedule(batchDelay);
+            schedule(sendDelay);
         }
 
         public void resume() { schedule(0); }
@@ -678,29 +606,32 @@ public final class FeedTelemetry {
         private void load() {
             if (loaded) return;
             loaded = true;
-            ArrayList<Event> saved = new ArrayList<>();
             boolean changed = false;
             for (String raw : env.load().split("\n")) {
                 String line = raw.trim(); // the prefs XML keeps the indent after the last newline; no field is empty
                 if (line.isEmpty()) continue;
                 try {
-                    boolean wasHeld = line.startsWith("~"); // a timed action the app died in: sent untimed
-                    Event e = Event.decode(wasHeld ? line.substring(1) : line);
-                    saved.add(e); // one over the age is dropped by the next flush
-                    changed |= wasHeld;
-                } catch (RuntimeException e) {
-                    env.log("The event outbox has an unreadable line, dropped");
+                    // Older builds stored both completed events and in-progress actions prefixed with '~'.
+                    if (line.startsWith("~")) {
+                        changed = true;
+                        continue;
+                    }
+                    Event e = Event.decode(line);
+                    if (!e.isFeedback()) {
+                        changed = true;
+                        continue;
+                    }
+                    events.add(e);
+                } catch (RuntimeException ignored) {
                     changed = true;
                 }
             }
-            events.addAll(0, saved);
-            if (changed) save(); // or the same lines are dropped or converted again at every launch
+            if (changed) save();
         }
 
         private void save() {
             StringBuilder data = new StringBuilder();
             for (Event e : events) data.append(e.encode()).append('\n');
-            if (held != null) data.append('~').append(held.encode()).append('\n');
             env.save(data.toString());
         }
 
@@ -717,68 +648,55 @@ public final class FeedTelemetry {
             int now = env.wallSeconds(), size = events.size();
             for (java.util.Iterator<Event> it = events.iterator(); it.hasNext(); ) {
                 Event e = it.next();
-                if (now - e.eventTime - (e.duration != null ? e.duration / 1000 : 0) < MAX_AGE) continue;
-                env.log("reportFeedEvents: " + e + " dropped, too old");
+                if (now - e.eventTime < MAX_AGE) continue;
                 it.remove();
                 refusals.remove(e.randomId);
             }
             if (events.size() < size) save();
             if (events.isEmpty()) return;
-            // Those never refused alone first, in order; then one refused alone, by itself.
-            ArrayList<Event> clean = new ArrayList<>(), refused = new ArrayList<>();
-            for (Event e : events) (refusals.containsKey(e.randomId) ? refused : clean).add(e);
-            events.clear();
-            events.addAll(clean);
-            events.addAll(refused);
-            int n = clean.isEmpty() ? 1 : Math.min(batchLimit, clean.size());
-            for (int i = 0; i < n; i++) if (events.get(i).isCall()) n = Math.max(1, i); // a call goes alone
-            List<Event> batch = new ArrayList<>(events.subList(0, n));
+            // Prioritize new feedback over previously refused requests.
+            Event next = events.get(0);
+            for (Event event : events) {
+                if (!refusals.containsKey(event.randomId)) {
+                    next = event;
+                    break;
+                }
+            }
+            final Event feedback = next;
             sending = true;
             int sent = ++generation;
-            Runnable cancel = env.send(batch, result -> done(sent, batch, result));
+            Runnable cancel = env.send(feedback, result -> done(sent, feedback, result));
             env.post(() -> {
                 if (sent == generation && sending && cancel != null) cancel.run();
-                done(sent, batch, NO_ANSWER);
+                done(sent, feedback, NO_ANSWER);
             }, ANSWER_TIMEOUT);
         }
 
-        private void done(int sent, List<Event> batch, int result) {
-            if (sent != generation || !sending) return; // answered already: a late answer after the timeout, or the timeout's
+        private void done(int sent, Event feedback, int result) {
+            if (sent != generation || !sending) return;
             sending = false;
-            int n = batch.size();
             if (result == ACCEPTED || result == DENIED) {
-                if (result == DENIED) env.log("reportFeedEvents(" + n + "): access denied, dropped");
-                events.subList(0, n).clear();
-                for (Event e : batch) refusals.remove(e.randomId);
+                events.remove(feedback);
+                refusals.remove(feedback.randomId);
                 save();
-                batchLimit = MAX_CALL;
                 failures = 0;
                 if (!events.isEmpty()) schedule(0);
                 return;
             }
             if (result >= 0) {
-                env.log("reportFeedEvents(" + n + "): flood wait " + result + " s");
                 schedule(Math.max(result * 1000L, retryDelay));
                 return;
             }
-            env.log("reportFeedEvents(" + n + "): " + (result == NO_ANSWER ? "no answer in 60 s" : result == REFUSED ? "refused" : "failed") + ", retrying");
-            if (result == REFUSED && n > 1) {
-                batchLimit = n / 2;
-                schedule(0);
-                return;
-            }
             if (result == REFUSED) {
-                Event e = events.remove(0);
-                Integer before = refusals.remove(e.randomId);
+                events.remove(feedback);
+                Integer before = refusals.remove(feedback.randomId);
                 int refused = before == null ? 1 : before + 1;
                 if (refused < 3) {
-                    events.add(e);
-                    refusals.put(e.randomId, refused);
-                } else {
-                    env.log("reportFeedEvents(1): dropped (refused alone 3 times)");
+                    events.add(feedback);
+                    refusals.put(feedback.randomId, refused);
                 }
                 save();
-                batchLimit = MAX_CALL;
+                if (events.isEmpty()) return;
                 for (Event other : events) {
                     if (!refusals.containsKey(other.randomId)) {
                         schedule(0); // the others go now
@@ -793,31 +711,21 @@ public final class FeedTelemetry {
         }
     }
 
-    /**
-     * Our requests in flight, {account, token, cancelAt}: a read's cancelAt is the uptime in s it is cancelled at (the
-     * age), an event's 0 (the outbox cancels it). At a connection drop tgnet resends a request in flight on the new
-     * connection whatever its flags, so a drop cancels the account's reads: at most once (O7), a read lost at a drop is
-     * accepted. Events stay: their random_id dedups them.
-     */
+    /** Feedback requests to cancel on timeout or logout. */
     public static final class InFlight {
         private final ArrayList<int[]> requests = new ArrayList<>();
 
-        public void add(int account, int token, int cancelAt) { requests.add(new int[] {account, token, cancelAt}); }
-        public void answered(int account, int token) { take(account, token, false, 0); }
-        /** An account's requests (token 0: all of them), taken off the list to cancel. */
-        public List<int[]> take(int account, int token) { return take(account, token, false, 0); }
-        /** The reads past their cancel time. */
-        public List<int[]> due(int now) { return take(0, 0, true, now); }
-        /** The account's connection dropped: its reads. */
-        public List<int[]> dropped(int account) { return take(account, 0, true, 0); }
+        public void add(int account, int token) { requests.add(new int[] {account, token}); }
+        public void answered(int account, int token) { take(account, token); }
 
-        private List<int[]> take(int account, int token, boolean reads, int now) {
+        /** A zero token selects every pending request for the account. */
+        public List<int[]> take(int account, int token) {
             ArrayList<int[]> taken = new ArrayList<>();
-            for (int[] r : new ArrayList<>(requests)) {
-                if (reads && r[2] == 0) continue;
-                if (now != 0 ? r[2] > now : r[0] != account || token != 0 && r[1] != token) continue;
-                taken.add(r);
-                requests.remove(r);
+            for (java.util.Iterator<int[]> it = requests.iterator(); it.hasNext(); ) {
+                int[] request = it.next();
+                if (request[0] != account || token != 0 && request[1] != token) continue;
+                taken.add(request);
+                it.remove();
             }
             return taken;
         }
