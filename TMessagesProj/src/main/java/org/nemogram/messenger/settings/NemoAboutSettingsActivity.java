@@ -81,7 +81,7 @@ public class NemoAboutSettingsActivity extends BaseNemoSettingsActivity {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asCustomShadow(topView, 188));
         items.add(SettingsActivity.SettingCell.Factory.of(channelRow, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_channel, LocaleController.getString(R.string.OfficialChannel), "@NemogramUpdates").slug("channel"));
-        items.add(SettingsActivity.SettingCell.Factory.of(sourceCodeRow, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_faq, LocaleController.getString(R.string.ViewSourceCode), "GitHub").slug("sourceCode"));
+        items.add(SettingsActivity.SettingCell.Factory.of(sourceCodeRow, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_git, LocaleController.getString(R.string.ViewSourceCode), "GitHub").slug("sourceCode"));
         items.add(UItem.asShadow(null));
         items.add(SettingsActivity.SettingCell.Factory.of(nemoChannelRow, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.settings_channel, "Nekogram", "@nekoupdates").slug("nekoChannel"));
         items.add(UItem.asShadow(null));
